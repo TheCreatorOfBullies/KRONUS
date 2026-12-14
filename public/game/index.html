@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KRONUS — Главы 1-2</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+html,body{margin:0;height:100%;background:#030a07;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:'Courier New',monospace}
+#wrap{position:relative;box-shadow:0 0 0 4px #0f2a1d,0 0 60px #0b3a22;--s:2}
+#c{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:none;background:#081812;outline:none}
+#wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,12,6,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+#cfg{position:absolute;inset:0;background:#081812f2;display:none;overflow:auto;color:#c8f078;z-index:5;font-size:calc(var(--s)*4.4px);text-transform:uppercase;letter-spacing:.05em}
+#cfg.on{display:block}
+.pb{margin:3%;padding:2.5%;border:calc(var(--s)*2px) solid #8fb82a;box-shadow:inset 0 0 0 calc(var(--s)*1px) #081812,inset 0 0 0 calc(var(--s)*2px) #2c6444,0 0 0 calc(var(--s)*1px) #081812}
+.pb .h{font-size:1.5em;color:#c8f078;margin-bottom:.6em;text-shadow:2px 2px 0 #2c6444}
+.pb .h2{margin:.9em 0 .3em;color:#8fb82a;border-bottom:2px dotted #2c6444}
+.pb p{margin:.3em 0;color:#8fb82a;text-transform:none;font-size:.85em}
+.row{display:flex;gap:.8em;align-items:center;margin:.45em 0}
+.row>span:first-child{min-width:7em;color:#8fb82a}
+.pb input[type=text],.pb input[type=password]{flex:1;background:#0f2a1d;color:#c8f078;border:2px solid #2c6444;padding:.25em .5em;font:inherit;outline:none;text-transform:none}
+.pb input:focus{border-color:#c8f078}
+.pb input[type=range]{accent-color:#8fb82a;flex:1}
+.pbtn{background:#0f2a1d;color:#c8f078;border:2px solid #8fb82a;padding:.25em .8em;font:inherit;cursor:pointer;box-shadow:3px 3px 0 #2c6444}
+.pbtn:hover,.pbtn.act{background:#8fb82a;color:#081812}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="c" width="384" height="256" tabindex="0"></canvas>
+<div id="cfg"><div class="pb">
+<div class="h" id="cfgT"></div>
+<div class="row"><span id="lLang"></span><button class="pbtn" id="bRu">РУССКИЙ</button><button class="pbtn" id="bEn">ENGLISH</button></div>
+<div class="row"><span id="lVol"></span><input type="range" id="rVol" min="0" max="100"></div>
+<div class="row"><span id="lMus"></span><input type="range" id="rMus" min="0" max="100"></div>
+<div class="h2">FISH AUDIO · FISH AI STUDIO</div>
+<p id="fInfo"></p>
+<div class="row"><span>API KEY</span><input id="fKey" type="password" autocomplete="off" spellcheck="false"></div>
+<div class="row"><span>VOICE ID</span><input id="fVoice" type="text" autocomplete="off" spellcheck="false"></div>
+<div class="row"><button class="pbtn" id="bTest"></button><span id="fStat" style="text-transform:none"></span></div>
+<div class="row"><button class="pbtn" id="bClose"></button><button class="pbtn" id="bMenu"></button></div>
+</div></div>
+</div>
+<script src="./js/core.js"></script>
+<script src="./js/story-runner.js"></script>
+<script src="./chapters/chapter-1/index.js"></script>
+<script src="./chapters/chapter-2/index.js"></script>
+<script src="./js/boot.js"></script>
+</body>
+</html>
