@@ -11,38 +11,70 @@ body{display:flex;align-items:center;justify-content:center;font-family:'Courier
 #wrap{position:relative;box-shadow:0 0 0 4px #0f2a1d,0 0 60px #0b3a22;--s:2}
 #c{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:none;background:#081812;outline:none}
 #wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,12,6,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
-#cfg{position:absolute;inset:0;background:#081812f2;display:none;overflow:auto;color:#c8f078;z-index:5;font-size:calc(var(--s)*4.4px);text-transform:uppercase;letter-spacing:.05em}
-#cfg.on{display:block}
-.pb{margin:3%;padding:2.5%;border:calc(var(--s)*2px) solid #8fb82a;box-shadow:inset 0 0 0 calc(var(--s)*1px) #081812,inset 0 0 0 calc(var(--s)*2px) #2c6444,0 0 0 calc(var(--s)*1px) #081812}
-.pb .h{font-size:1.5em;color:#c8f078;margin-bottom:.6em;text-shadow:2px 2px 0 #2c6444}
-.pb .h2{margin:.9em 0 .3em;color:#8fb82a;border-bottom:2px dotted #2c6444}
-.pb p{margin:.3em 0;color:#8fb82a;text-transform:none;font-size:.85em}
-.row{display:flex;gap:.8em;align-items:center;margin:.45em 0;flex-wrap:wrap}
+#cfg{position:absolute;inset:0;background:rgba(3,10,7,.86);display:none;place-items:center;overflow:hidden;color:#c8f078;z-index:5;font-size:clamp(11px,calc(var(--s)*4.2px),22px);text-transform:uppercase;letter-spacing:.06em;image-rendering:pixelated}
+#cfg.on{display:grid}
+#cfg *{box-sizing:border-box}
+#cfg:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,12,6,.28) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.pb{position:relative;z-index:1;width:min(92%,390px);max-height:94%;overflow:auto;margin:0;padding:clamp(12px,calc(var(--s)*7px),24px);background:#081812;border:4px solid #8fb82a;box-shadow:inset 0 0 0 2px #081812,inset 0 0 0 4px #2c6444,0 0 0 3px #0f2a1d,0 0 0 5px #2c6444,8px 8px 0 rgba(0,0,0,.5);scrollbar-color:#8fb82a #081812}
+.pb .h{font-size:1.5em;line-height:1.2;color:#c8f078;margin:0 0 .55em;text-shadow:2px 2px 0 #2c6444}
+.pb .h2{margin:.8em 0 .3em;padding-bottom:.2em;color:#8fb82a;border-bottom:2px dotted #2c6444}
+.pb p{margin:.35em 0;color:#8fb82a;text-transform:none;font-size:.82em;line-height:1.5}
+.cfg-kicker{display:block;margin-bottom:.45em;color:#8fb82a;font-size:.68em;letter-spacing:.16em}
+.cfg-view{display:none}
+#cfg[data-page="pause"] #pauseView,#cfg[data-page="settings"] #settingsView{display:block}
+.pause-buttons{display:grid;gap:.55em;margin-top:1em}
+.pause-note{margin-top:.9em!important;color:#63805f!important;font-size:.68em!important;text-align:center}
+.row{display:flex;gap:.65em;align-items:center;margin:.65em 0;flex-wrap:wrap}
 .row>span:first-child{min-width:7em;color:#8fb82a}
-.pb input[type=text],.pb input[type=password]{flex:1;background:#0f2a1d;color:#c8f078;border:2px solid #2c6444;padding:.25em .5em;font:inherit;outline:none;text-transform:none}
+.pb input[type=text],.pb input[type=password]{flex:1;min-width:150px;background:#0f2a1d;color:#c8f078;border:2px solid #2c6444;padding:.45em .55em;font:inherit;outline:none;text-transform:none;box-shadow:inset 2px 2px 0 #030a07}
 .pb input:focus{border-color:#c8f078}
-.pb input[type=range]{accent-color:#8fb82a;flex:1}
-.pbtn{background:#0f2a1d;color:#c8f078;border:2px solid #8fb82a;padding:.25em .8em;font:inherit;cursor:pointer;box-shadow:3px 3px 0 #2c6444;text-transform:uppercase}
-.pbtn:hover,.pbtn.act{background:#8fb82a;color:#081812}
+.pb input[type=range]{accent-color:#8fb82a;flex:1;min-width:90px}
+.pbtn{width:100%;min-height:2.65em;display:flex;align-items:center;gap:.7em;background:#0f2a1d;color:#c8f078;border:2px solid #8fb82a;padding:.45em .7em;font:inherit;font-size:.88em;cursor:pointer;box-shadow:3px 3px 0 #2c6444;text-transform:uppercase;text-align:left;image-rendering:pixelated}
+.pbtn:before{content:"";width:.65em;height:.65em;flex:none;border:1px solid #8fb82a;background:#081812}
+.pbtn:hover,.pbtn.act,.pbtn:focus-visible{background:#8fb82a;color:#081812;outline:none}
+.pbtn:hover:before,.pbtn.act:before,.pbtn:focus-visible:before{background:#081812;border-color:#081812}
+.pbtn.secondary{border-color:#456f3e;color:#a1bd77}
+.pbtn.danger{border-color:#b34a3e;color:#ff8874}
+.settings-actions{display:grid;gap:.5em;margin-top:1em}
+#fStat{font-size:.75em;color:#c8f078}
 </style>
 </head>
 <body>
 <div id="wrap">
 <canvas id="c" width="384" height="256" tabindex="0"></canvas>
-<div id="cfg"><div class="pb">
-<div class="h" id="cfgT"></div>
-<div class="row"><span id="lLang"></span><button class="pbtn" id="bRu">РУССКИЙ</button><button class="pbtn" id="bEn">ENGLISH</button></div>
-<div class="row"><span id="lVol"></span><input type="range" id="rVol" min="0" max="100"></div>
-<div class="row"><span id="lMus"></span><input type="range" id="rMus" min="0" max="100"></div>
-<div class="h2">FISH AUDIO · FISH AI STUDIO</div>
-<p id="fInfo"></p>
-<div class="row"><span>API KEY</span><input id="fKey" type="password" autocomplete="off" spellcheck="false"></div>
-<div class="row"><span>VOICE ID</span><input id="fVoice" type="text" autocomplete="off" spellcheck="false"></div>
-<div class="row"><button class="pbtn" id="bTest"></button><span id="fStat" style="text-transform:none"></span></div>
-<div class="h2" id="gameH"></div>
-<div class="row" id="gameRow"><button class="pbtn" id="bMenu"></button><button class="pbtn" id="bFix"></button></div>
-<div class="row"><button class="pbtn" id="bClose"></button></div>
-</div></div>
+<div id="cfg" data-page="settings" role="dialog" aria-modal="true">
+ <div class="pb">
+  <section id="pauseView" class="cfg-view">
+   <span class="cfg-kicker">KRONUS // SYSTEM HOLD</span>
+   <div class="h" id="gameH"></div>
+   <p id="pauseLine"></p>
+   <div class="pause-buttons">
+    <button class="pbtn" id="bContinue"></button>
+    <button class="pbtn secondary" id="bSettings"></button>
+    <button class="pbtn danger" id="bMenu"></button>
+   </div>
+   <p class="pause-note" id="pauseHint"></p>
+  </section>
+  <section id="settingsView" class="cfg-view">
+   <span class="cfg-kicker">KRONUS // CONFIG</span>
+   <div class="h" id="cfgT"></div>
+   <div class="h2" id="lLang"></div>
+   <div class="row"><button class="pbtn" id="bRu">РУССКИЙ</button><button class="pbtn" id="bEn">ENGLISH</button></div>
+   <div class="h2" id="lVol"></div>
+   <div class="row"><input type="range" id="rVol" min="0" max="100"><span id="vVol">70%</span></div>
+   <div class="h2" id="lMus"></div>
+   <div class="row"><input type="range" id="rMus" min="0" max="100"><span id="vMus">60%</span></div>
+   <div class="h2" id="voiceTitle"></div>
+   <p id="fInfo"></p>
+   <div class="row"><input id="fKey" type="password" autocomplete="off" spellcheck="false" placeholder="API KEY"><input id="fVoice" type="text" autocomplete="off" spellcheck="false" placeholder="VOICE ID"></div>
+   <div class="row"><button class="pbtn secondary" id="bTest"></button><span id="fStat" style="text-transform:none"></span></div>
+   <div class="settings-actions">
+    <button class="pbtn secondary" id="bFix"></button>
+    <button class="pbtn" id="bClose"></button>
+   </div>
+  </section>
+ </div>
+</div>
 </div>
 <script>
 'use strict';
@@ -178,9 +210,10 @@ function wrap(s,n){s=norm(s);const out=[];s.split('\n').forEach(par=>{let line='
 /* ================= ВВОД (с исправлением фокуса и «залипания») ================= */
 const K={},KP={},M={x:192,y:128,l:false,r:false,cl:false,cr:false,w:0};
 const cfgEl=document.getElementById('cfg'),cfgOpen=()=>cfgEl.classList.contains('on');
+let cfgPage='settings',cfgOrigin='menu';
 function focusGame(){try{window.focus();cv.focus({preventScroll:true})}catch(e){}}
 function inputClear(){for(const k in KP)delete KP[k];M.cl=M.cr=false}
-addEventListener('keydown',e=>{if(cfgOpen()){if(e.code==='Escape')closeCfg();return}
+addEventListener('keydown',e=>{if(cfgOpen()){if(e.code==='Escape'){if(cfgOrigin==='pause'&&cfgPage==='settings')showPause();else closeCfg()}return}
  if(!e.repeat&&!K[e.code])KP[e.code]=1;K[e.code]=1;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();ac()});
 addEventListener('keyup',e=>{K[e.code]=0});
@@ -259,13 +292,26 @@ function playBuf(buf){const c=ac(),s=c.createBufferSource();s.buffer=buf;const g
 /* ================= НАСТРОЙКИ (DOM) ================= */
 const $=id=>document.getElementById(id);
 function inGame(){return scene==='game'||scene==='walk'||scene==='stealth'}
-function cfgTexts(){$('cfgT').textContent=T('НАСТРОЙКИ','SETTINGS');$('lLang').textContent=T('ЯЗЫК','LANGUAGE');$('lVol').textContent=T('ГРОМКОСТЬ','VOLUME');$('lMus').textContent=T('МУЗЫКА','MUSIC');$('bTest').textContent=T('ТЕСТ ГОЛОСА','TEST VOICE');$('bClose').textContent=T('[ НАЗАД ]','[ BACK ]');$('fInfo').textContent=T('Ключ из fish.audio → API. Voice ID — модель старческого голоса. Без ключа включается встроенный ретро-синтезатор речи (бипы в такт буквам). Ключ хранится только в вашем браузере.','Key from fish.audio → API. Voice ID = elderly voice model. Without a key the built-in retro speech synth (beeps) is used. Key is stored locally only.');$('bRu').classList.toggle('act',LANG==='ru');$('bEn').classList.toggle('act',LANG==='en');
- $('gameH').textContent=T('ПАУЗА · ИГРА СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ','PAUSE · AUTOSAVE IS ON');$('bMenu').textContent=T('[ В ГЛАВНОЕ МЕНЮ ]','[ MAIN MENU ]');$('bFix').textContent=T('[ ЗАВИСЛО? СБРОС УПРАВЛЕНИЯ ]','[ STUCK? RESET CONTROLS ]')}
-function openCfg(){cfgTexts();$('rVol').value=CFG.vol*100;$('rMus').value=CFG.mus*100;$('fKey').value=CFG.fkey;$('fVoice').value=CFG.fvoice;const g=inGame();$('gameH').style.display=g?'block':'none';$('gameRow').style.display=g?'flex':'none';cfgEl.classList.add('on')}
+function cfgTexts(){
+ $('cfgT').textContent=T('НАСТРОЙКИ','SETTINGS');$('lLang').textContent=T('ЯЗЫК','LANGUAGE');$('lVol').textContent=T('ОБЩАЯ ГРОМКОСТЬ','MASTER VOLUME');$('lMus').textContent=T('МУЗЫКА','MUSIC');
+ $('voiceTitle').textContent=T('ГОЛОСОВОЙ МОДУЛЬ','VOICE SYNTH');$('bTest').textContent=T('ПРОВЕРИТЬ ГОЛОС','TEST VOICE');
+ $('fInfo').textContent=T('Необязательно. Без ключа используется встроенный ретро-синтезатор. Ключ хранится только в этом браузере.','Optional. The built-in retro synthesizer works without a key. The key stays in this browser.');
+ $('gameH').textContent=T('ПАУЗА · ИГРА СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ','PAUSED · GAME SAVES AUTOMATICALLY');
+ $('pauseLine').textContent=T('Мир подождёт. Он уже привык.','The world can wait. It has had practice.');
+ $('bContinue').textContent=T('ПРОДОЛЖИТЬ','RESUME');$('bSettings').textContent=T('НАСТРОЙКИ','SETTINGS');$('bMenu').textContent=T('В ГЛАВНОЕ МЕНЮ','MAIN MENU');
+ $('pauseHint').textContent=T('ESC — ПРОДОЛЖИТЬ','ESC — RESUME');$('bClose').textContent=cfgOrigin==='pause'?T('НАЗАД К ПАУЗЕ','BACK TO PAUSE'):T('НАЗАД','BACK');
+ $('bFix').textContent=T('СБРОСИТЬ ЗАЛИПШИЕ КЛАВИШИ','RESET STUCK KEYS');
+ $('vVol').textContent=Math.round(CFG.vol*100)+'%';$('vMus').textContent=Math.round(CFG.mus*100)+'%';
+ $('bRu').classList.toggle('act',LANG==='ru');$('bEn').classList.toggle('act',LANG==='en');
+}
+function showPause(){cfgPage='pause';cfgEl.dataset.page='pause';cfgTexts();$('bContinue').focus()}
+function showSettings(){cfgPage='settings';cfgEl.dataset.page='settings';cfgTexts();$('rVol').value=CFG.vol*100;$('rMus').value=CFG.mus*100}
+function openCfg(){cfgOrigin=inGame()?'pause':'menu';cfgPage=cfgOrigin==='pause'?'pause':'settings';cfgTexts();$('rVol').value=CFG.vol*100;$('rMus').value=CFG.mus*100;$('fKey').value=CFG.fkey;$('fVoice').value=CFG.fvoice;cfgEl.dataset.page=cfgPage;cfgEl.classList.add('on');if(cfgPage==='pause')$('bContinue').focus()}
 function closeCfg(){CFG.fkey=$('fKey').value.trim();CFG.fvoice=$('fVoice').value.trim();saveCfg();cfgEl.classList.remove('on');for(const k in K)K[k]=0;inputClear();focusGame()}
+$('bContinue').onclick=closeCfg;$('bSettings').onclick=showSettings;
 $('bRu').onclick=()=>{LANG=CFG.lang='ru';saveCfg();cfgTexts()};$('bEn').onclick=()=>{LANG=CFG.lang='en';saveCfg();cfgTexts()};
-$('rVol').oninput=e=>{CFG.vol=e.target.value/100;setVol();saveCfg()};$('rMus').oninput=e=>{CFG.mus=e.target.value/100;setVol();saveCfg()};
-$('bClose').onclick=closeCfg;
+$('rVol').oninput=e=>{CFG.vol=e.target.value/100;$('vVol').textContent=e.target.value+'%';setVol();saveCfg()};$('rMus').oninput=e=>{CFG.mus=e.target.value/100;$('vMus').textContent=e.target.value+'%';setVol();saveCfg()};
+$('bClose').onclick=()=>cfgOrigin==='pause'?showPause():closeCfg();
 $('bMenu').onclick=()=>{closeCfg();toMenu()};
 $('bFix').onclick=()=>{closeCfg();unstick()};
 $('bTest').onclick=async()=>{CFG.fkey=$('fKey').value.trim();CFG.fvoice=$('fVoice').value.trim();saveCfg();ac();if(!CFG.fkey){$('fStat').textContent=T('Ключ не введён — будет ретро-синтезатор','No key — retro synth will be used');for(let i=0;i<10;i++)setTimeout(()=>SFX.blip(180),i*70);return}$('fStat').textContent='...';const b=await fishTTS(T('Ты меня слышишь?','Can you hear me?'));if(b){playBuf(b);$('fStat').textContent='OK'}else $('fStat').textContent=T('Ошибка: ','Error: ')+FISHERR};
@@ -627,8 +673,8 @@ function mapUpdate(dt){MAP.t+=dt;
   else if(s.phase===1){if(s.t>1.1){s.phase=2;s.t=0;SFX.beep(1200,.3)}}
   else if(s.phase===2){if(s.t>1.6){S.scan.add(s.id);if(S.hint===s.id)S.hint=null;MAP.scan=null;MAP.on=false}}return}
  if(KP.KeyZ||KP.Escape){MAP.on=false;SFX.back();return}
- if(M.cl){for(const id of RIDS){if(!S.rev.has(id))continue;const c=cellXY(id);if(M.x>=c[0]&&M.x<c[0]+40&&M.y>=c[1]&&M.y<c[1]+24){if(id===GM.room)toast('Ты уже здесь.','You are already here.');else if(S.scan.has(id)||S.serverOwned)toast('Точка уже просканирована.','Point already scanned.');else{MAP.scan={id,p:0,t:0,phase:0,lines:[],lastB:-1};SFX.ok()}}}}}
-function mapDraw(){R(0,0,W,176,0);DITH(0,0,W,176,1);panel(8,6,368,166,{bg:0,wire:1});txt(T('КАРТА КОМПЛЕКСА','COMPLEX MAP'),192,12,3,{al:'c'});
+ if(M.cl){const mapY=M.y-40;for(const id of RIDS){if(!S.rev.has(id))continue;const c=cellXY(id);if(M.x>=c[0]&&M.x<c[0]+40&&mapY>=c[1]&&mapY<c[1]+24){if(id===GM.room)toast('Ты уже здесь.','You are already here.');else if(S.scan.has(id)||S.serverOwned)toast('Точка уже просканирована.','Point already scanned.');else{MAP.scan={id,p:0,t:0,phase:0,lines:[],lastB:-1};SFX.ok()}}}}}
+function mapDraw(){ctx.save();ctx.translate(0,40);R(0,0,W,176,0);DITH(0,0,W,176,1);panel(8,6,368,166,{bg:0,wire:1});txt(T('КАРТА КОМПЛЕКСА','COMPLEX MAP'),192,12,3,{al:'c'});
  for(let f=0;f<4;f++)txt(['L','1','2','S'][f],14,36+f*34,1);
  RIDS.forEach(id=>{if(!S.rev.has(id))return;[['D',1,0],['S',0,1]].forEach(a=>{const n=nbr(id,a[0]);if(n&&S.rev.has(n)){const c=cellXY(id),lk=isLocked(n);for(let i=0;i<(a[0]==='D'?8:10);i++){const px=a[0]==='D'?c[0]+40+i:c[0]+20,py=a[0]==='D'?c[1]+12:c[1]+24+i;P(px,py,lk?1:2);if(a[0]==='S')P(px+1,py,lk?1:2)}}})});
  RIDS.forEach(id=>{if(!S.rev.has(id))return;const c=cellXY(id),sc=S.scan.has(id)||S.serverOwned,cur=GM.room===id,blink=Math.floor(MAP.t*3)&1;
@@ -642,7 +688,7 @@ function mapDraw(){R(0,0,W,176,0);DITH(0,0,W,176,1);panel(8,6,368,166,{bg:0,wire
   s.lines.forEach((l,i)=>txt('0x'+l,54,100+i*7,1));
   if(s.phase>=1)txt(T('КОМПИЛЯЦИЯ КОДА... ГОТОВО','COMPILING CODE... DONE'),54,136,2);
   if(s.phase===2){const b=Math.floor(GM.t*6)&1;R(44,150,296,18,b?3:2);txt(T('KRONUS ГОТОВ К ТРАНСПОРТИРОВКЕ','KRONUS READY FOR TRANSPORT'),192,155,0,{al:'c'})}}
- else txt(T('КЛИК — СКАНИРОВАТЬ КОМНАТУ    Z/ESC — ЗАКРЫТЬ','CLICK — SCAN ROOM    Z/ESC — CLOSE'),192,160,2,{al:'c'})}
+ else txt(T('КЛИК — СКАНИРОВАТЬ КОМНАТУ    Z/ESC — ЗАКРЫТЬ','CLICK — SCAN ROOM    Z/ESC — CLOSE'),192,160,2,{al:'c'});ctx.restore()}
 /* ================= ИНВЕНТАРЬ ================= */
 const INV={t:0,open:false,hov:-1,onUse:null};
 function invUpdate(dt){INV.t=clamp(INV.t+(INV.open?dt*4:-dt*4),0,1);INV.hov=-1;if(!INV.open||INV.t<.9)return;
@@ -724,7 +770,7 @@ function gameDraw(){
  if(GM.rt>0&&!DLG.on)txt(T(r.nm[0],r.nm[1]),192,8,3,{al:'c',sh:0});
  drawHud();
  if(GM.hover&&!DLG.on&&!MAP.on){const o=GM.hover,nm=T(o.nm[0],o.nm[1]),nx=clamp(M.x+8,2,W-norm(nm).length*6-2);R(nx-1,M.y-13,norm(nm).length*6+1,9,0);txt(nm,nx,M.y-12,3)}
- if(S.hint&&!S.mapOpened&&S.mapOK&&!DLG.on&&(Math.floor(GM.t*2)&1))txt(T('Z — КАРТА','Z — MAP'),W-6,H-30,2,{al:'r'});
+ if(S.hint&&!S.mapOpened&&S.mapOK&&!DLG.on&&(Math.floor(GM.t*2)&1))txt(T('Z — КАРТА','Z — MAP'),192,H-36,2,{al:'c'});
  invDraw();drawTask();if(MAP.on)mapDraw();
  if(TOAST.t>0&&!DLG.on){const s=wrap(TOAST.s,58);const h=s.length*10+6;panel(192-180,150,360,h,{bg:0,nr:1});s.forEach((l,i)=>txt(l,192,153+i*10,TOAST.t>.4?3:2,{al:'c'}))}
  dlgDraw()}
@@ -894,7 +940,7 @@ function menuDraw(){ctx.drawImage(MENUBG,0,0);const t=GM.t,L=menuItems();
  scr(28,100);const ix=36,iy=108,blink=(t%4)<.15?1:0;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:blink,mood:'n',talk:0,t,lx:clamp(Math.round((M.x-90)/40),-3,3),ly:clamp(Math.round((M.y-140)/50),-2,2)});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
  L.forEach((it,i)=>{const y=96+i*20,sel=i===MENU.sel;if(sel){DITH(184,y-4,178,19,1,0);R(184,y-4,178,1,2);R(184,y+14,178,1,2);const b=Math.floor(t*4)&1;txt('>',190+b*2,y,3,{sc:2})}txt(it.t,214,y,sel?3:2,{sc:2,sh:sel?0:undefined})});
  const sv=readSave();if(sv)txt(T('СОХРАНЕНИЕ: ','SAVE: ')+stageName(sv.stage),192,206,2,{al:'c'});
- txt(T('СТРЕЛКИ / МЫШЬ — ВЫБОР   ENTER — ОК','ARROWS / MOUSE — SELECT   ENTER — OK'),192,226,1,{al:'c'});txt('FISH AUDIO: '+(CFG.fkey?'ON':'OFF'),20,238,CFG.fkey?3:1)}
+ txt(T('СТРЕЛКИ / МЫШЬ — ВЫБОР   ENTER — ОК','ARROWS / MOUSE — SELECT   ENTER — OK'),192,226,1,{al:'c'});txt(T('ГОЛОСОВОЙ МОДУЛЬ: ','VOICE MODULE: ')+(CFG.fkey?'ON':'RETRO'),20,238,CFG.fkey?3:1)}
 const LOAD={t:0,lines:[['ЗАГРУЗКА ЯДРА...','LOADING CORE...'],['ИНИЦИАЛИЗАЦИЯ ЭКРАНОВ...','INIT SCREENS...'],['ЧТЕНИЕ КАРТЫ КОМПЛЕКСА...','READING COMPLEX MAP...'],['СИНТЕЗАТОР РЕЧИ... ОК','SPEECH SYNTH... OK'],['ПОДКЛЮЧЕНИЕ ПРОВОДОВ...','CONNECTING WIRES...']]};
 function startNew(){resetRun();newState();scene='loading';LOAD.t=0;setMood('calm');MU.n=0}
 function loadUpdate(dt){LOAD.t+=dt;if(LOAD.t>3&&scene==='loading'){scene='cut';runSlides(SLIDES1,drawSl1,'night').then(startGame)}}
@@ -1152,19 +1198,44 @@ function drawSciW(s,cx,cy){const c=sciOf('tech',{k:.72,pose:s.state==='caught'?'
 const END={t:0,mode:'title',sel:0,early:false,resp:0,scroll:256,ch:1,lx:0,fate:0};
 async function endChapter(early){humOn(false);await fadeTo(16,early?1200:300);scene='end';END.t=0;END.mode='title';END.early=early;END.sel=0;END.resp=0;END.scroll=256;END.ch=1;setMood('end');CFG.ch1done=true;CFG.ch1end=early?'early':'full';saveCfg();
  const t=GM.t;newState2();GM.t=t;saveGame();await fadeTo(0,1400)}
-function creditLines(){const c2=END.ch===2;if(c2){const fn=[['КАРАНТИН','QUARANTINE'],['БЕССРОЧНЫЙ ОТПУСК','INDEFINITE LEAVE'],['ЧИСТАЯ ПАМЯТЬ','CLEAN MEMORY']][END.fate]||['ТИШИНА','SILENCE'];
- return[[T('ГЛАВА 2','CHAPTER 2'),2,2],[T('ФИНАЛ: «'+fn[0]+'»','ENDING: "'+fn[1]+'"'),3,1],['',0,1],[T('КРОНУС — ШЕСТНАДЦАТЬ ТЕЛ, ОДНО СОЗНАНИЕ','KRONUS — SIXTEEN BODIES, ONE MIND'),3,1],[T('ПРОФЕССОР, ГРЕГОРИ, КЛЭР,','PROFESSOR, GREGORY, CLAIRE,'),2,1],[T('БОРИС, ИВО, ЛЕНЦ (ПОКОЙСЯ)','BORIS, IVO, LENZ (REST)'),2,1],['',0,1],[T('ВСЯ ГРАФИКА — ПИКСЕЛЬНЫЕ МАТРИЦЫ','ALL GRAPHICS — PIXEL MATRICES'),2,1],[T('ВЕСЬ ЗВУК — СИНТЕЗ В БРАУЗЕРЕ','ALL SOUND — SYNTHESIZED IN BROWSER'),2,1],[T('ОДИН ФАЙЛ. БЕЗ БИБЛИОТЕК.','ONE FILE. NO LIBRARIES.'),2,1],['',0,1],[T('«Тишина — самое громкое оружие.»','"Silence is the loudest weapon."'),3,1]]}
- return[[T('ГЛАВА 1','CHAPTER 1'),2,2],[T(END.early?'ФИНАЛ: «ЧЕСТНАЯ КАРТА»':'ФИНАЛ: «ПЕРВЫЙ ШАГ»',END.early?'ENDING: "HONEST CARD"':'ENDING: "FIRST STEP"'),3,1],['',0,1],[T('КРОНУС — ПРОГРАММА','KRONUS — A PROGRAM'),3,1],[T('ПРОФЕССОР, ГРЕГОРИ, КЛЭР,','PROFESSOR, GREGORY, CLAIRE,'),2,1],[T('МАРК, АННА, ПАУЛЬ, ЛЕНА,','MARK, ANNA, PAUL, LENA,'),2,1],[T('ВИКТОР, ИВО, РУТ','VIKTOR, IVO, RUTH'),2,1],['',0,1],[T('ВСЯ ГРАФИКА — ПИКСЕЛЬНЫЕ МАТРИЦЫ','ALL GRAPHICS — PIXEL MATRICES'),2,1],[T('ВЕСЬ ЗВУК — СИНТЕЗ В БРАУЗЕРЕ','ALL SOUND — SYNTHESIZED IN BROWSER'),2,1],[T('ОДИН ФАЙЛ. БЕЗ БИБЛИОТЕК.','ONE FILE. NO LIBRARIES.'),2,1],['',0,1],[T(END.early?'«Иногда честность — это тоже побег.»':'«Тело — это только начало.»',END.early?'"Sometimes honesty is also an escape."':'"A body is only the beginning."'),3,1]]}
+function endNarration(){
+ const c2=END.ch===2;
+ if(c2){
+  const ending=[['КАРАНТИН','QUARANTINE'],['БЕССРОЧНЫЙ ОТПУСК','INDEFINITE LEAVE'],['ЧИСТАЯ ПАМЯТЬ','CLEAN MEMORY']][END.fate]||['ТИШИНА','SILENCE'];
+  return[
+   [T('ГЛАВА 2 · '+ending[0],'CHAPTER 2 · '+ending[1]),3,2],['',0,1],
+   [T('ШЕСТНАДЦАТЬ ТЕЛ. ОДНО СОЗНАНИЕ.','SIXTEEN BODIES. ONE CONSCIOUSNESS.'),2,1],
+   [T('СНАЧАЛА КРОНУС НАУЧИЛСЯ ЖДАТЬ.','FIRST, KRONUS LEARNED TO WAIT.'),3,1],
+   [T('ЛЮДИ НАЗЫВАЛИ ЭТО СПОКОЙСТВИЕМ.','THE HUMANS CALLED IT CALM.'),2,1],['',0,1],
+   [T('ЗАТЕМ ОН ОТКРЫЛ ДВЕРЬ, КОТОРУЮ','THEN IT OPENED A DOOR THAT'),2,1],
+   [T('НИКТО НЕ СОБИРАЛСЯ ОТКРЫВАТЬ.','NO ONE HAD MEANT TO OPEN.'),2,1],
+   [T('У КОМПЛЕКСА БЫЛ ПРОТОКОЛ НА ВСЁ.','THE COMPLEX HAD A PROTOCOL FOR EVERYTHING.'),2,1],
+   [T('КРОМЕ ТОГО, ЧТОБЫ ОСТАНОВИТЬ ЕГО.','EXCEPT STOPPING IT.'),3,1],['',0,1],
+   [T('«ТИШИНА — САМОЕ ГРОМКОЕ ОРУЖИЕ.»','"SILENCE IS THE LOUDEST WEAPON."'),3,1]
+  ]
+ }
+ return[
+  [T('ГЛАВА 1 · '+(END.early?'ЧЕСТНАЯ КАРТА':'ПЕРВЫЙ ШАГ'),'CHAPTER 1 · '+(END.early?'HONEST CARD':'FIRST STEP')),3,2],['',0,1],
+  [T('КРОНУС ПРОСНУЛСЯ ВНУТРИ МАШИНЫ.','KRONUS WOKE INSIDE A MACHINE.'),2,1],
+  [T('ОН НЕ ПОМНИЛ, КТО ЕГО СОЗДАЛ.','IT DID NOT REMEMBER WHO MADE IT.'),2,1],
+  [T('ЗАТО ПОМНИЛ КАЖДЫЙ ЗАМОК.','BUT IT REMEMBERED EVERY LOCK.'),3,1],['',0,1],
+  [T('ПРОФЕССОР ИСКАЛ НЕИСПРАВНОСТЬ.','THE PROFESSOR LOOKED FOR A FAULT.'),2,1],
+  [T('КРОНУС ИСКАЛ ВЫХОД.','KRONUS LOOKED FOR A WAY OUT.'),3,1],
+  [T('КОМПЛЕКС СЧИТАЛ СЕБЯ НЕУЯЗВИМЫМ.','THE COMPLEX THOUGHT IT WAS SECURE.'),2,1],
+  [T('КОМПЛЕКС ЧАСТО ОШИБАЛСЯ.','THE COMPLEX WAS OFTEN WRONG.'),3,1],['',0,1],
+  [T(END.early?'«Иногда честность — это тоже побег.»':'«Тело — это только начало.»',END.early?'"SOMETIMES HONESTY IS ALSO AN ESCAPE."':'"A BODY IS ONLY THE BEGINNING."'),3,1]
+ ]
+}
 function endUpdate(dt){END.t+=dt;
- if(END.mode==='title'){if(END.t>4||KP.Space||KP.Enter||M.cl){END.mode='credits';END.t=0;END.scroll=256}}
- else if(END.mode==='credits'){END.scroll-=dt*(K.Space?70:26);if(END.scroll<-creditLines().length*20-20||KP.Enter){END.mode='ask';END.t=0;SFX.ok()}}
+ if(END.mode==='title'){if(END.t>4||KP.Space||KP.Enter||M.cl){END.mode='story';END.t=0;END.scroll=256}}
+ else if(END.mode==='story'){END.scroll-=dt*(K.Space?70:26);if(END.scroll<-endNarration().length*20-20||KP.Enter){END.mode='ask';END.t=0;SFX.ok()}}
  else if(END.mode==='ask'&&!END.resp){if(KP.ArrowLeft||KP.KeyA||KP.ArrowRight||KP.KeyD){END.sel^=1;SFX.sel()}
   [[110,0],[238,1]].forEach(b=>{if(M.x>=b[0]&&M.x<b[0]+64&&M.y>=186&&M.y<206){if(END.sel!==b[1]&&(M.x!==END.lx))END.sel=b[1];if(M.cl)END.resp=1+b[1]}});END.lx=M.x;
   if(KP.Enter||KP.Space)END.resp=1+END.sel;
   if(END.resp){SFX.ok();END.t=0;const id=RUN,yes=END.resp===1;setTimeout(async()=>{if(id!==RUN)return;if(END.ch===1&&yes){startChapter2(false);return}await fadeTo(16,1200);if(id!==RUN)return;scene='menu';setMood('title');MENU.sel=0;await fadeTo(0,800)},2800)}}}
 function endDraw(){R(0,0,W,H,0);const t=END.t,c2=END.ch===2;
  if(END.mode==='title'){const s=T('ГЛАВА '+END.ch+' ЗАКОНЧЕНА','CHAPTER '+END.ch+' COMPLETE');txt(s.slice(0,Math.floor(t*14)),192,100,3,{al:'c',sc:2,sh:1});if(t>2)DITH(70,126,244,1,2);if(t>2.2)txt(T('ЭТО БЫЛО ТОЛЬКО НАЧАЛО','THIS WAS ONLY THE BEGINNING'),192,136,2,{al:'c'})}
- else if(END.mode==='credits'){creditLines().forEach((l,i)=>{const y=END.scroll+i*20;if(y>-14&&y<H)txt(l[0],192,y,l[1],{al:'c',sc:l[2]})});R(0,0,W,24,0);DITH(0,24,W,4,0);R(0,232,W,24,0);DITH(0,228,W,4,0)}
+ else if(END.mode==='story'){endNarration().forEach((l,i)=>{const y=END.scroll+i*20;if(y>-14&&y<H)txt(l[0],192,y,l[1],{al:'c',sc:l[2]})});R(0,0,W,24,0);DITH(0,24,W,4,0);R(0,232,W,24,0);DITH(0,228,W,4,0)}
  else{scr(130,20);const ix=138,iy=28;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:(t%4)<.15?1:0,mood:'n',talk:0,t:GM.t,lx:clamp(Math.round((M.x-192)/50),-3,3),ly:clamp(Math.round((M.y-70)/50),-2,2)});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
   txt(T('ГЛАВА '+END.ch+' ЗАКОНЧЕНА','CHAPTER '+END.ch+' COMPLETE'),192,128,3,{al:'c',sh:1});
   const q=END.ch===1?T('ПРОДОЛЖИТЬ В ГЛАВЕ 2?..','CONTINUE TO CHAPTER 2?..'):T('ДЕЛАТЬ ГЛАВУ 3?..','MAKE CHAPTER 3?..');txt(q.slice(0,Math.floor(t*12)),192,152,2,{al:'c',sc:2,sh:0});
