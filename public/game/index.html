@@ -602,19 +602,9 @@ function bgOf(id){if(BGC[id])return BGC[id];const r=RM[id],g=new Grid(SW,H),rn=m
  for(let i=0;i<(r.pipes===undefined?2:r.pipes);i++){const px=Math.floor(rn()*(SW-40))+10;if(px>140&&px<310)continue;for(let y=14;y<136;y++){g.set(px,y,0);g.set(px+1,y,3);g.set(px+2,y,2);g.set(px+3,y,1);g.set(px+4,y,0)}for(let y=30;y<136;y+=34)g.rect(px-1,y,7,3,2)}
  for(let i=0;i<3;i++){const vx=Math.floor(rn()*(SW-30))+6,vy=40+Math.floor(rn()*50);if(vx>140&&vx<310)continue;g.rect(vx,vy,22,12,0);for(let q=2;q<11;q+=3)g.rect(vx+2,vy+q,18,1,1);g.rect(vx,vy,22,1,2)}
  const lamps=r.lamps||[90,358];lamps.forEach(lx=>{
+  /* Keep the fixture crisp; its soft spill and cast shadows are composited dynamically. */
   g.rect(lx-8,10,16,3,3);g.rect(lx-6,13,12,1,2);
-  /* A wide, dithered cone tapers continuously down the wall and fades out at the floor line. */
-  for(let y=14;y<136;y++){
-   const depth=clamp((y-14)/122,0,1),vertical=Math.pow(1-depth,1.45),hw=Math.round(7+(y-14)*.43);
-   for(let x=lx-hw;x<=lx+hw;x++){
-    const dx=Math.abs(x-lx)/hw,across=Math.pow(Math.max(0,1-dx*dx),1.35),strength=vertical*across;
-    if(strength<=.008)continue;
-    const c=g.get(x,y);if(c===255||c>=3)continue;
-    const n=hash2(x+lx*17,y+83);
-    if(n<strength*.68)g.set(x,y,c+1);
-    if(n<strength*.16&&c<2)g.set(x,y,c+2);
-   }
-  }
+  g.rect(lx-3,14,6,1,2);
  });
  for(let y=HZ;y<H;y++)for(let x=0;x<SW;x++){const dy=y-60,V=1056/dy,U=(x-224)*86/dy/28,fu=Math.floor(U),fv=Math.floor(V),seam=Math.floor((x+1-224)*86/dy/28)!==fu||Math.floor(1056/(y+1-60))!==fv;let c=((fu+fv)&1)?1:(((x+y)&1)?1:0);if(seam)c=th==='dark'?1:2;if(th==='dark'&&c===1&&((x+y)&1))c=0;g.set(x,y,c)}
  ['A','D','W','S'].forEach(d=>{if(nbr(id,d))wireDraw(g,WP[d])});
@@ -753,6 +743,44 @@ function drawWireCurrent(cam){
   else{const c=k<4?3:k<9?2:1;P(x,y,c);if(k%3===0){P(x-1,y,2);P(x+1,y,2);P(x,y-1,2);P(x,y+1,2)}}
  }
 }
+const SHADOWS=new WeakMap();
+function shadowMask(src){
+ if(SHADOWS.has(src))return SHADOWS.get(src);
+ const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+ const x=c.getContext('2d');x.drawImage(src,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#010b07';x.fillRect(0,0,c.width,c.height);
+ SHADOWS.set(src,c);return c
+}
+function nearestLamp(room,x){const lamps=room.lamps||[90,358];if(!lamps.length)return null;let best=lamps[0],dist=Infinity;for(const l of lamps){const d=Math.abs(x-l);if(d<dist){dist=d;best=l}}return best}
+function castSoftShadow(src,x,y,worldX,baseY,room){
+ if(!src||baseY<112)return;
+ const lamp=nearestLamp(room,worldX);if(lamp===null)return;
+ const height=clamp(baseY-14,30,190),dx=clamp((worldX-lamp)*height/Math.max(110,height)*.12,-12,12),dy=clamp(height*.055,3,11);
+ ctx.save();ctx.globalAlpha=baseY<146?.105:.17;ctx.filter='blur(1.35px)';ctx.drawImage(shadowMask(src),Math.round(x+dx),Math.round(y+dy));ctx.restore()
+}
+function drawRoomShadows(cam){
+ const room=RM[GM.room];if(!room)return;
+ (room.props||[]).forEach(o=>{if(o.hide&&o.hide())return;const p=prop(o.k);castSoftShadow(p.c,o.x-cam,o.y-p.h,o.x+p.w*.5,o.y,room)});
+ GM.npcs.forEach(n=>{const c=sciOf(n.id,{k:1.5,pose:n.pose}),x=Math.round(n.x-cam-c.width/2),y=Math.round(n.y-c.height);castSoftShadow(c,x,y,n.x,n.y,room)})
+}
+function drawRoomLights(cam){
+ const room=RM[GM.room];if(!room)return;
+ const lamps=room.lamps||[90,358],power=clamp(1-GM.light*.034,.48,1);
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=power;
+ lamps.forEach(lx=>{
+  const x=Math.round(lx-cam);if(x<-90||x>W+90)return;
+  /* Broad, blurred cone: the light fades into the room instead of stamping a dithered triangle. */
+  ctx.save();ctx.translate(x,15);ctx.filter='blur(7px)';
+  const beam=ctx.createLinearGradient(0,0,0,132);
+  beam.addColorStop(0,'rgba(190,224,139,.18)');beam.addColorStop(.18,'rgba(151,204,106,.105)');beam.addColorStop(.62,'rgba(111,171,84,.035)');beam.addColorStop(1,'rgba(100,150,70,0)');
+  ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(-56,132);ctx.lineTo(56,132);ctx.lineTo(4,0);ctx.closePath();ctx.fill();ctx.restore();
+  /* Soft halo around the bulb and a long, low-contrast wall/floor spill. */
+  ctx.save();ctx.translate(x,15);ctx.scale(1,1.5);
+  let g=ctx.createRadialGradient(0,0,1,0,0,64);g.addColorStop(0,'rgba(181,225,126,.19)');g.addColorStop(.32,'rgba(139,194,101,.095)');g.addColorStop(.72,'rgba(100,160,78,.025)');g.addColorStop(1,'rgba(100,160,78,0)');
+  ctx.fillStyle=g;ctx.fillRect(-66,-66,132,132);ctx.restore();
+  ctx.save();ctx.translate(x,14);g=ctx.createRadialGradient(0,0,1,0,0,14);g.addColorStop(0,'rgba(223,241,182,.30)');g.addColorStop(.35,'rgba(177,219,129,.16)');g.addColorStop(1,'rgba(145,196,105,0)');ctx.fillStyle=g;ctx.fillRect(-15,-15,30,30);ctx.restore()
+ });
+ ctx.restore()
+}
 function drawHud(){
  if(S.ch===2){const x=284,y=3;panel(x,y,97,31,{nr:1});txt(T('ПОДОЗР','SUSP'),x+5,y+4,S.susp>60?4:2);R(x+38,y+4,52,6,1);R(x+39,y+5,Math.round(50*S.susp/100),4,S.susp>60?4:S.susp>30?3:2);
   txt(T('АРМИЯ','ARMY')+' '+S.units+'/16',x+5,y+13,3);txt(T('КОНТР','CTRL')+' '+Math.round(S.ctl*100/8)+'%',x+5,y+22,2)}}
@@ -760,13 +788,13 @@ function drawTask(){if(!S.task||DLG.on||DLG.linger>0)return;const l=wrap('> '+T(
 function gameDraw(){
  if(GM.tun){drawTunnel();return}
  const r=RM[GM.room],cam=Math.round(GM.cam+(GM.shake>0?rnd(-2,2):0)),ox=-cam;
- ctx.drawImage(bgOf(GM.room),ox,0);drawScreen(ox);if(r.draw)r.draw(ox);
+ ctx.drawImage(bgOf(GM.room),ox,0);drawRoomShadows(cam);drawScreen(ox);if(r.draw)r.draw(ox);
  (r.props||[]).forEach(o=>{if(o.hide&&o.hide())return;const p=prop(o.k);ctx.drawImage(p.c,o.x+ox,o.y-p.h);
   if(p.leds)p.leds.forEach(l=>{const on=(GM.captured>0&&GM.ledWave>=0)?(Math.abs(o.x+l[0]-GM.ledWave)<34?3:2):(hash2(l[0]+o.x,Math.floor(GM.t*2+l[1]))>.55?3:1);P(o.x+ox+l[0],o.y-p.h+l[1],on);P(o.x+ox+l[0]+1,o.y-p.h+l[1],on)});
   if(GM.hover===o)ctx.drawImage(olOf(p.c),o.x+ox-1,o.y-p.h-1)});
  GM.npcs.forEach(n=>{const walking=!!n.walk,bob=walking?Math.round(Math.abs(Math.sin(GM.t*9))):Math.round(Math.sin(GM.t*1.6+n.ph)*.8);const c=sciOf(n.id,{k:1.5,pose:n.pose});const px=Math.round(n.x+ox-c.width/2),py=Math.round(n.y-c.height+(bob>0?1:0));ctx.drawImage(c,px,py);if(GM.hover===n)ctx.drawImage(olOf(c),px-1,py-1)});
  if(r.over)r.over(ox);
- darken(GM.light);drawWireCurrent(cam);
+ darken(GM.light);drawRoomLights(cam);drawWireCurrent(cam);
  if(GM.rt>0&&!DLG.on)txt(T(r.nm[0],r.nm[1]),192,8,3,{al:'c',sh:0});
  drawHud();
  if(GM.hover&&!DLG.on&&!MAP.on){const o=GM.hover,nm=T(o.nm[0],o.nm[1]),nx=clamp(M.x+8,2,W-norm(nm).length*6-2);R(nx-1,M.y-13,norm(nm).length*6+1,9,0);txt(nm,nx,M.y-12,3)}
