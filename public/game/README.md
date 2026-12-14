@@ -1,6 +1,6 @@
 # Original KRONUS game runtime
 
-The game's original imperative canvas engine is kept intact and loaded in the same order as the submitted HTML. It is intentionally not rewritten as React components: React hosts the runtime in an iframe so the canvas loop, keyboard/mouse input, local saves, audio, dialogues, chapter beats, minigames, and stealth levels keep their original behavior.
+The game's original imperative canvas engine and game logic are preserved and loaded in the same order as the submitted HTML. It is intentionally not rewritten as React components: React hosts the runtime in an iframe so the canvas loop, input, saves, audio, dialogues, minigames, and stealth levels stay intact. Two targeted presentation fixes make the large KRONUS CRT visible on the initial splash and render transfer current along the selected room wire (A/D/W/S) before room boot.
 
 ## Layout
 
