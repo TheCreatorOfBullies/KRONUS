@@ -1,14 +1,5 @@
-# Original KRONUS game runtime
+# KRONUS game source
 
-The game's original imperative canvas engine and game logic are preserved and loaded in the same order as the submitted HTML. It is intentionally not rewritten as React components: React hosts the runtime in an iframe so the canvas loop, input, saves, audio, dialogues, minigames, and stealth levels stay intact. Two targeted presentation fixes make the large KRONUS CRT visible on the initial splash and render transfer current along the selected room wire (A/D/W/S) before room boot.
+`index.html` is an exact copy of the newly supplied `RKRONUS.html` (SHA-256: `54f24e19b4d332a22c97edf1fad94e4e8d3b2d1004b3bde034428a736a82090a`). No game code has been split, rewritten, or patched. The standalone original is hosted by the React shell at `/game/index.html`.
 
-## Layout
-
-- `index.html` — original game DOM and styling, with script tags pointing to the split source files below.
-- `js/core.js` — shared canvas engine, art, audio, rooms, dialogue system, and minigame implementations.
-- `js/story-runner.js` — beat sequencing, state snapshots, and save/continue logic.
-- `chapters/chapter-1/index.js` — Chapter 1 events and beats.
-- `chapters/chapter-2/index.js` — Chapter 2 events and beats.
-- `js/boot.js` — original menu and animation-frame startup.
-
-Scripts are classic scripts (not ES modules) on purpose: the submitted game uses shared top-level lexical state across its sections. Do not add `type="module"` or reorder these tags without converting those shared globals deliberately.
+Chapter guide folders are under `chapters/chapter-1/` and `chapters/chapter-2/`. The original game is a single inline script with shared globals/state across both chapters; it is intentionally kept whole to preserve behavior and avoid introducing migration bugs.

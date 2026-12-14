@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KRONUS — Главы 1-2</title>
+<title>KRONUS — Главы 1 и 2</title>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 <style>
 html,body{margin:0;height:100%;background:#030a07;overflow:hidden}
@@ -17,12 +17,12 @@ body{display:flex;align-items:center;justify-content:center;font-family:'Courier
 .pb .h{font-size:1.5em;color:#c8f078;margin-bottom:.6em;text-shadow:2px 2px 0 #2c6444}
 .pb .h2{margin:.9em 0 .3em;color:#8fb82a;border-bottom:2px dotted #2c6444}
 .pb p{margin:.3em 0;color:#8fb82a;text-transform:none;font-size:.85em}
-.row{display:flex;gap:.8em;align-items:center;margin:.45em 0}
+.row{display:flex;gap:.8em;align-items:center;margin:.45em 0;flex-wrap:wrap}
 .row>span:first-child{min-width:7em;color:#8fb82a}
 .pb input[type=text],.pb input[type=password]{flex:1;background:#0f2a1d;color:#c8f078;border:2px solid #2c6444;padding:.25em .5em;font:inherit;outline:none;text-transform:none}
 .pb input:focus{border-color:#c8f078}
 .pb input[type=range]{accent-color:#8fb82a;flex:1}
-.pbtn{background:#0f2a1d;color:#c8f078;border:2px solid #8fb82a;padding:.25em .8em;font:inherit;cursor:pointer;box-shadow:3px 3px 0 #2c6444}
+.pbtn{background:#0f2a1d;color:#c8f078;border:2px solid #8fb82a;padding:.25em .8em;font:inherit;cursor:pointer;box-shadow:3px 3px 0 #2c6444;text-transform:uppercase}
 .pbtn:hover,.pbtn.act{background:#8fb82a;color:#081812}
 </style>
 </head>
@@ -39,13 +39,1436 @@ body{display:flex;align-items:center;justify-content:center;font-family:'Courier
 <div class="row"><span>API KEY</span><input id="fKey" type="password" autocomplete="off" spellcheck="false"></div>
 <div class="row"><span>VOICE ID</span><input id="fVoice" type="text" autocomplete="off" spellcheck="false"></div>
 <div class="row"><button class="pbtn" id="bTest"></button><span id="fStat" style="text-transform:none"></span></div>
-<div class="row"><button class="pbtn" id="bClose"></button><button class="pbtn" id="bMenu"></button></div>
+<div class="h2" id="gameH"></div>
+<div class="row" id="gameRow"><button class="pbtn" id="bMenu"></button><button class="pbtn" id="bFix"></button></div>
+<div class="row"><button class="pbtn" id="bClose"></button></div>
 </div></div>
 </div>
-<script src="./js/core.js"></script>
-<script src="./js/story-runner.js"></script>
-<script src="./chapters/chapter-1/index.js"></script>
-<script src="./chapters/chapter-2/index.js"></script>
-<script src="./js/boot.js"></script>
+<script>
+'use strict';
+/* ================= ЯДРО: палитра, сетка пикселей, шрифт ================= */
+const W=384,H=256,SW=448;
+const PAL=['#081812','#2c6444','#8fb82a','#c8f078','#ff3b2f'];
+const PRGB=PAL.map(h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)));
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
+let RUN=0; /* токен «забега»: при сбросе игры старые сценарии просто замирают */
+const wait=ms=>{const id=RUN;return new Promise(r=>setTimeout(()=>{if(id===RUN)r()},ms))};
+function until(fn){const id=RUN;return new Promise(r=>{const i=setInterval(()=>{if(id!==RUN){clearInterval(i);return}let ok=false;try{ok=fn()}catch(e){console.error(e)}if(ok){clearInterval(i);r()}},50)})}
+const forever=()=>new Promise(()=>{});
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash2(x,y){let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+let LANG='ru';const T=(a,b)=>LANG==='ru'?a:(b===undefined?a:b);
+const CFG={lang:'ru',vol:.7,mus:.6,fkey:'',fvoice:'',fmodel:'s1',ch1done:false,ch1end:'full'};
+try{Object.assign(CFG,JSON.parse(localStorage.getItem('kronus_cfg')||'{}'));LANG=CFG.lang}catch(e){}
+function saveCfg(){try{localStorage.setItem('kronus_cfg',JSON.stringify(CFG))}catch(e){}}
+class Grid{
+ constructor(w,h){this.w=w;this.h=h;this.d=new Uint8Array(w*h).fill(255)}
+ set(x,y,c){x=Math.floor(x);y=Math.floor(y);if(x>=0&&y>=0&&x<this.w&&y<this.h)this.d[y*this.w+x]=c}
+ get(x,y){return(x>=0&&y>=0&&x<this.w&&y<this.h)?this.d[y*this.w+x]:255}
+ rect(x,y,w,h,c){for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.set(x+i,y+j,c)}
+ dith(x,y,w,h,c,ph=0){for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(((i+j+ph)&1)===0)this.set(x+i,y+j,c)}
+ line(x0,y0,x1,y1,c){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(;;){this.set(x0,y0,c);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+ ell(cx,cy,rx,ry,c){for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){const a=(x+.5-cx)/rx,b=(y+.5-cy)/ry;if(a*a+b*b<=1)this.set(x,y,c)}}
+ ring(cx,cy,rx,ry,c){for(let y=Math.floor(cy-ry-1);y<=Math.ceil(cy+ry+1);y++)for(let x=Math.floor(cx-rx-1);x<=Math.ceil(cx+rx+1);x++){const a=((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2;if(a<=1.05&&a>.42)this.set(x,y,c)}}
+ ball(cx,cy,rx,ry,b){for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){const nx=(x+.5-cx)/rx,ny=(y+.5-cy)/ry;if(nx*nx+ny*ny<=1){const t=nx*.45+ny*.75,ch=(x+y)&1;let c=b;if(t>.55)c=b-1;else if(t>.25&&ch)c=b-1;else if(t<-.55)c=b+1;else if(t<-.3&&ch)c=b+1;this.set(x,y,clamp(c,0,3))}}}
+ sbox(x,y,w,h,b){for(let j=0;j<h;j++)for(let i=0;i<w;i++){let c=b;const ch=(i+j)&1;if(j===0||i===0)c=b+1;else if(j===h-1||i===w-1)c=b-1;else if(i>w*.7&&ch)c=b-1;else if(j>h*.75&&ch)c=b-1;this.set(x+i,y+j,clamp(c,0,3))}}
+ tline(x0,y0,x1,y1,r,b){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++)this.ball(lerp(x0,x1,i/n),lerp(y0,y1,i/n),r,r,b)}
+ outline(c){const o=this.d.slice();for(let y=0;y<this.h;y++)for(let x=0;x<this.w;x++){if(this.d[y*this.w+x]!==255)continue;if(this.get(x-1,y)!==255||this.get(x+1,y)!==255||this.get(x,y-1)!==255||this.get(x,y+1)!==255)o[y*this.w+x]=c}this.d=o;return this}
+ stamp(g,x,y){for(let j=0;j<g.h;j++)for(let i=0;i<g.w;i++){const v=g.d[j*g.w+i];if(v!==255)this.set(x+i,y+j,v)}}
+ toCanvas(){const c=document.createElement('canvas');c.width=this.w;c.height=this.h;const x=c.getContext('2d');const im=x.createImageData(this.w,this.h);for(let i=0;i<this.d.length;i++){const v=this.d[i];if(v!==255){const p=PRGB[v];im.data[i*4]=p[0];im.data[i*4+1]=p[1];im.data[i*4+2]=p[2];im.data[i*4+3]=255}}x.putImageData(im,0,0);return c}
+}
+function outlineCanvas(c,col=3){const x=c.getContext('2d').getImageData(0,0,c.width,c.height);const g=new Grid(c.width+2,c.height+2);const a=(i,j)=>(i>=0&&j>=0&&i<c.width&&j<c.height)&&x.data[(j*c.width+i)*4+3]>0;for(let j=-1;j<=c.height;j++)for(let i=-1;i<=c.width;i++){if(!a(i,j)&&(a(i-1,j)||a(i+1,j)||a(i,j-1)||a(i,j+1)))g.set(i+1,j+1,col)}return g.toCanvas()}
+const OLC=new Map();function olOf(c){if(!OLC.has(c))OLC.set(c,outlineCanvas(c));return OLC.get(c)}
+/* простые пиксельные примитивы поверх главного холста */
+function R(x,y,w,h,c){ctx.fillStyle=PAL[c];ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function P(x,y,c){ctx.fillStyle=PAL[c];ctx.fillRect(Math.round(x),Math.round(y),1,1)}
+function DITH(x,y,w,h,c,ph=0){ctx.fillStyle=PAL[c];x=Math.round(x);y=Math.round(y);for(let j=0;j<h;j++)for(let i=((j+ph)&1);i<w;i+=2)ctx.fillRect(x+i,y+j,1,1)}
+function panel(x,y,w,h,o={}){const bg=o.bg===undefined?0:o.bg,bd=o.bd===undefined?2:o.bd;R(x,y,w,h,0);R(x+1,y+1,w-2,h-2,bg);R(x+1,y+1,w-2,1,bd);R(x+1,y+h-2,w-2,1,bd);R(x+1,y+1,1,h-2,bd);R(x+w-2,y+1,1,h-2,bd);R(x+3,y+3,w-6,1,1);R(x+3,y+h-4,w-6,1,1);R(x+3,y+3,1,h-6,1);R(x+w-4,y+3,1,h-6,1);
+ if(!o.nr){[[x+2,y+2],[x+w-4,y+2],[x+2,y+h-4],[x+w-4,y+h-4]].forEach(p=>{R(p[0],p[1],2,2,3);P(p[0]+1,p[1]+1,1)})}
+ if(o.wire){for(let i=8;i<w-8;i+=3)P(x+i,y+1,3)}}
+/* ======= пиксельный шрифт 5x7 (рус/англ, заглавные) ======= */
+const FD=`A .###. #...# #...# ##### #...# #...# #...#
+B ####. #...# #...# ####. #...# #...# ####.
+C .###. #...# #.... #.... #.... #...# .###.
+D ####. #...# #...# #...# #...# #...# ####.
+E ##### #.... #.... ####. #.... #.... #####
+F ##### #.... #.... ####. #.... #.... #....
+G .###. #...# #.... #.### #...# #...# .####
+H #...# #...# #...# ##### #...# #...# #...#
+I .###. ..#.. ..#.. ..#.. ..#.. ..#.. .###.
+J ..### ...#. ...#. ...#. ...#. #..#. .##..
+K #...# #..#. #.#.. ##... #.#.. #..#. #...#
+L #.... #.... #.... #.... #.... #.... #####
+M #...# ##.## #.#.# #.#.# #...# #...# #...#
+N #...# ##..# #.#.# #..## #...# #...# #...#
+O .###. #...# #...# #...# #...# #...# .###.
+P ####. #...# #...# ####. #.... #.... #....
+Q .###. #...# #...# #...# #.#.# #..#. .##.#
+R ####. #...# #...# ####. #.#.. #..#. #...#
+S .#### #.... #.... .###. ....# ....# ####.
+T ##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..
+U #...# #...# #...# #...# #...# #...# .###.
+V #...# #...# #...# #...# #...# .#.#. ..#..
+W #...# #...# #...# #.#.# #.#.# ##.## #...#
+X #...# #...# .#.#. ..#.. .#.#. #...# #...#
+Y #...# #...# .#.#. ..#.. ..#.. ..#.. ..#..
+Z ##### ....# ...#. ..#.. .#... #.... #####
+Б ##### #.... #.... ####. #...# #...# ####.
+Г ##### #.... #.... #.... #.... #.... #....
+Д ..##. .#.#. .#.#. .#.#. .#.#. ##### #...#
+Ж #.#.# #.#.# .###. ..#.. .###. #.#.# #.#.#
+З .###. #...# ....# ..##. ....# #...# .###.
+И #...# #...# #..## #.#.# ##..# #...# #...#
+Й .#.#. #...# #..## #.#.# ##..# #...# #...#
+Л ..### .#..# .#..# .#..# #...# #...# #...#
+П ##### #...# #...# #...# #...# #...# #...#
+У #...# #...# #...# .#### ....# ....# .###.
+Ф ..#.. .###. #.#.# #.#.# .###. ..#.. ..#..
+Ц #..#. #..#. #..#. #..#. #..#. ##### ....#
+Ч #...# #...# #...# .#### ....# ....# ....#
+Ш #.#.# #.#.# #.#.# #.#.# #.#.# #.#.# #####
+Щ #.#.# #.#.# #.#.# #.#.# #.#.# ##### ....#
+Ъ ##... .#... .#... .###. .#..# .#..# .###.
+Ы #...# #...# #...# ###.# #.#.# #.#.# ###.#
+Ь #.... #.... #.... ####. #...# #...# ####.
+Э .###. #...# ....# .#### ....# #...# .###.
+Ю #..#. #.#.# #.#.# ###.# #.#.# #.#.# #..#.
+Я .#### #...# #...# .#### ..#.# .#..# #...#
+0 .###. #...# #..## #.#.# ##..# #...# .###.
+1 ..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.
+2 .###. #...# ....# ...#. ..#.. .#... #####
+3 ####. ....# ....# .###. ....# ....# ####.
+4 ...#. ..##. .#.#. #..#. ##### ...#. ...#.
+5 ##### #.... ####. ....# ....# #...# .###.
+6 .###. #.... #.... ####. #...# #...# .###.
+7 ##### ....# ...#. ..#.. .#... .#... .#...
+8 .###. #...# #...# .###. #...# #...# .###.
+9 .###. #...# #...# .#### ....# ....# .###.
+. ..... ..... ..... ..... ..... .##.. .##..
+, ..... ..... ..... ..... .##.. ..#.. .#...
+! ..#.. ..#.. ..#.. ..#.. ..#.. ..... ..#..
+? .###. #...# ....# ...#. ..#.. ..... ..#..
+: ..... .##.. .##.. ..... .##.. .##.. .....
+; ..... .##.. .##.. ..... .##.. ..#.. .#...
+- ..... ..... ..... ##### ..... ..... .....
++ ..... ..#.. ..#.. ##### ..#.. ..#.. .....
+/ ....# ....# ...#. ..#.. .#... #.... #....
+% ##..# ##..# ...#. ..#.. .#... #..## #..##
+( ...#. ..#.. .#... .#... .#... ..#.. ...#.
+) .#... ..#.. ...#. ...#. ...#. ..#.. .#...
+[ .###. .#... .#... .#... .#... .#... .###.
+] .###. ...#. ...#. ...#. ...#. ...#. .###.
+< ...#. ..#.. .#... #.... .#... ..#.. ...#.
+> .#... ..#.. ...#. ....# ...#. ..#.. .#...
+= ..... ..... ##### ..... ##### ..... .....
+' ..#.. ..#.. .#... ..... ..... ..... .....
+" .#.#. .#.#. ..... ..... ..... ..... .....
+* ..... #.#.# .###. ##### .###. #.#.# .....
+_ ..... ..... ..... ..... ..... ..... #####
+# .#.#. ##### .#.#. .#.#. ##### .#.#. .....`;
+const FONT={};FD.split('\n').forEach(l=>{const p=l.split(' ');FONT[p[0]]=p.slice(1)});
+const NM={'А':'A','В':'B','Е':'E','Ё':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X','—':'-','–':'-','«':'"','»':'"','’':"'",'…':'...','·':'-','№':'#','→':'>','←':'<'};
+function norm(s){s=String(s).toUpperCase();let o='';for(const ch of s)o+=NM[ch]!==undefined?NM[ch]:ch;return o}
+const GC={};
+function glyph(ch,c){if(ch===' '||ch==='\n')return null;const k=ch+c;if(GC[k])return GC[k];const rows=FONT[ch]||FONT['?'];const g=document.createElement('canvas');g.width=5;g.height=7;const x=g.getContext('2d');x.fillStyle=PAL[c];for(let j=0;j<7;j++)for(let i=0;i<5;i++)if(rows[j][i]==='#')x.fillRect(i,j,1,1);return GC[k]=g}
+function txt(s,x,y,c=3,o={}){s=norm(s);const sc=o.sc||1,adv=6*sc;x=Math.round(x);y=Math.round(y);if(o.al==='c')x-=Math.floor(s.length*adv/2);else if(o.al==='r')x-=s.length*adv;if(o.sh!==undefined)for(let i=0;i<s.length;i++){const g=glyph(s[i],o.sh);if(g)ctx.drawImage(g,x+i*adv+sc,y+sc,5*sc,7*sc)}for(let i=0;i<s.length;i++){const g=glyph(s[i],c);if(g)ctx.drawImage(g,x+i*adv,y,5*sc,7*sc)}return s.length*adv}
+function wrap(s,n){s=norm(s);const out=[];s.split('\n').forEach(par=>{let line='';par.split(' ').forEach(w=>{if((line+' '+w).trim().length>n){out.push(line);line=w}else line=(line+' '+w).trim()});out.push(line)});return out}
+/* ================= ВВОД (с исправлением фокуса и «залипания») ================= */
+const K={},KP={},M={x:192,y:128,l:false,r:false,cl:false,cr:false,w:0};
+const cfgEl=document.getElementById('cfg'),cfgOpen=()=>cfgEl.classList.contains('on');
+function focusGame(){try{window.focus();cv.focus({preventScroll:true})}catch(e){}}
+function inputClear(){for(const k in KP)delete KP[k];M.cl=M.cr=false}
+addEventListener('keydown',e=>{if(cfgOpen()){if(e.code==='Escape')closeCfg();return}
+ if(!e.repeat&&!K[e.code])KP[e.code]=1;K[e.code]=1;
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();ac()});
+addEventListener('keyup',e=>{K[e.code]=0});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;M.l=M.r=false});
+function mpos(e){const r=cv.getBoundingClientRect();M.x=clamp(Math.floor((e.clientX-r.left)*W/r.width),0,W-1);M.y=clamp(Math.floor((e.clientY-r.top)*H/r.height),0,H-1)}
+cv.addEventListener('mousemove',mpos);
+cv.addEventListener('mousedown',e=>{focusGame();mpos(e);ac();if(e.button===0){M.l=true;M.cl=true}else if(e.button===2){M.r=true;M.cr=true}e.preventDefault()});
+addEventListener('mouseup',e=>{if(e.button===0)M.l=false;if(e.button===2)M.r=false});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{M.w+=Math.sign(e.deltaY);e.preventDefault()},{passive:false});
+cv.addEventListener('touchstart',e=>{focusGame();ac()},{passive:true});
+addEventListener('pointerdown',e=>{if(!cfgOpen())focusGame()},true);
+document.addEventListener('visibilitychange',()=>{for(const k in K)K[k]=0});
+function fit(){let s=Math.min(innerWidth/W,innerHeight/H)*.98;if(s>=2)s=Math.floor(s);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';document.getElementById('wrap').style.setProperty('--s',s)}
+addEventListener('resize',fit);fit();focusGame();
+/* ================= АУДИО: чиптюн-синтезатор ================= */
+const AU={ctx:null};
+function ac(){if(!AU.ctx){try{const C=window.AudioContext||window.webkitAudioContext;const c=AU.ctx=new C();const comp=c.createDynamicsCompressor();const m=c.createGain();m.gain.value=CFG.vol;m.connect(comp);comp.connect(c.destination);AU.master=m;AU.sfx=c.createGain();AU.sfx.connect(m);AU.mus=c.createGain();AU.mus.gain.value=.5*CFG.mus;AU.mus.connect(m);const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.nb=nb;MU.on=true;MU.next=c.currentTime+.1;setInterval(musTick,40)}catch(e){AU.ctx=null}}if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();return AU.ctx}
+function setVol(){if(AU.master){AU.master.gain.value=CFG.vol;AU.mus.gain.value=.5*CFG.mus}}
+function tone(f,d,type='square',v=.08,slide=0,delay=0,bus){const c=ac();if(!c)return;const t=c.currentTime+delay;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+d+.03)}
+function noise(d,v=.1,f0=2000,f1=500,delay=0,type='lowpass',bus,q=1){const c=ac();if(!c)return;const t=c.currentTime+delay;const s=c.createBufferSource();s.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);const g=c.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(bus||AU.sfx);s.start(t,Math.random()*1.5);s.stop(t+d+.03)}
+const SFX={
+ blip(p=400){tone(p*(.92+Math.random()*.16),.04,'square',.04)},
+ sel(){tone(660,.05,'square',.05)},ok(){tone(520,.06,'square',.06);tone(780,.09,'square',.06,0,.06)},back(){tone(300,.08,'square',.05,-100)},
+ zap(){noise(.25,.12,6000,800,0,'bandpass');tone(1800,.12,'sawtooth',.05,-1500)},
+ crack(n=5){for(let i=0;i<n;i++)noise(.03,.09,5000,3000,i*.04+Math.random()*.05,'highpass')},
+ scan(p=0){tone(900+p*600,.04,'square',.035)},beep(f=880,d=.12){tone(f,d,'sine',.1)},
+ hyd(){noise(.6,.09,900,200,0,'lowpass');tone(80,.6,'sawtooth',.05,-30);tone(220,.5,'triangle',.03,60)},
+ print(n=8){for(let i=0;i<n;i++)noise(.025,.09,3500,2500,i*.045,'bandpass')},
+ step(){noise(.06,.1,500,200,0,'lowpass');tone(90,.06,'square',.04,-40)},
+ clank(){tone(140,.2,'square',.06,-90);noise(.15,.1,2500,300,0,'bandpass');tone(80,.4,'sine',.1,-50)},
+ thud(){tone(110,.35,'sine',.3,-80);noise(.3,.18,700,100,0,'lowpass');tone(1400,.1,'square',.03,-1200,.02)},
+ squelch(){noise(.5,.2,1200,150,0,'lowpass');for(let i=0;i<5;i++)tone(120+Math.random()*80,.12,'sine',.12,-60,i*.07)},
+ drag(){noise(1.8,.12,500,180,0,'lowpass');for(let i=0;i<8;i++)noise(.15,.07,900,300,i*.2,'bandpass')},
+ alarm(){for(let i=0;i<4;i++)tone(i%2?420:640,.14,'square',.07,0,i*.15)},fail(){tone(220,.4,'sawtooth',.08,-150)},
+ pick(){tone(600,.06,'square',.06);tone(900,.06,'square',.06,0,.06);tone(1200,.1,'square',.06,0,.12)},
+ flash(){tone(200,1.2,'sawtooth',.1,1800);noise(1.2,.1,500,9000,0,'lowpass')},
+ boot(){tone(120,.5,'sawtooth',.06,400);noise(.5,.06,200,3000)},
+ door(){SFX.hyd();tone(60,1.8,'sawtooth',.08,-10)},
+ win(){[523,659,784,1047].forEach((f,i)=>tone(f,.14,'square',.06,0,i*.09))},
+ click(){tone(1000,.02,'square',.04)}
+};
+let humN=null;
+function humOn(on){const c=ac();if(!c)return;if(on&&!humN){const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=50;f.type='lowpass';f.frequency.value=220;g.gain.value=.022;o.connect(f);f.connect(g);g.connect(AU.sfx);o.start();humN={o,g}}else if(!on&&humN){humN.g.gain.value=0;humN.o.stop();humN=null}}
+const MU={mood:'title',n:0,next:0,on:false};
+const MOODS={
+ title:{bpm:62,root:38,sc:[0,3,7,10,12,15],ch:[0,-2,-4,-5],arp:.45},
+ calm:{bpm:78,root:41,sc:[0,2,3,7,9,10],ch:[0,3,-2,-4],arp:.4},
+ tense:{bpm:92,root:36,sc:[0,1,3,6,7,10],ch:[0,1,0,-2],arp:.55,heart:1,hat:1,drone:1},
+ mini:{bpm:118,root:43,sc:[0,2,3,5,7,10],ch:[0,5,3,7],arp:.8,hat:2,lead:1},
+ hack:{bpm:140,root:40,sc:[0,1,4,5,7,8],ch:[0,0,1,-1],arp:.9,hat:2,drone:1,lead:1},
+ stealth:{bpm:70,root:34,sc:[0,1,5,6,10],ch:[0,0,-1,1],arp:.15,heart:1,drone:1},
+ night:{bpm:54,root:36,sc:[0,3,5,6,10],ch:[0,-3,-5,-2],arp:.3,heart:1,drone:1},
+ end:{bpm:58,root:36,sc:[0,2,7,9,12],ch:[0,-2,-4,-7],arp:.25},
+ quiet:{bpm:64,root:35,sc:[0,2,3,7,8],ch:[0,-2,-4,-5],arp:.35,heart:1,drone:1},
+ heist:{bpm:96,root:33,sc:[0,1,5,7,8],ch:[0,0,-2,1],arp:.7,hat:1,heart:1,drone:1,lead:1},
+ war:{bpm:128,root:34,sc:[0,1,3,6,7],ch:[0,1,0,-2],arp:.9,hat:2,drone:1,lead:1,heart:1}
+};
+function setMood(m){MU.mood=m}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function musTick(){const c=AU.ctx;if(!c||!MU.on)return;const m=MOODS[MU.mood]||MOODS.calm,sd=60/m.bpm/4;while(MU.next<c.currentTime+.2){mstep(m,MU.n,MU.next-c.currentTime,sd);MU.n++;MU.next+=sd}}
+function mstep(m,n,d,sd){const bar=n>>4,s=n&15,ch=m.ch[bar%4],B=AU.mus;if(d<0)d=0;
+ if(s===0){tone(mtof(m.root+ch),sd*14,'triangle',.16,0,d,B);tone(mtof(m.root+ch+7),sd*14,'sine',.05,0,d,B)}
+ if(s===8)tone(mtof(m.root+ch),sd*6,'triangle',.1,0,d,B);
+ if(m.arp&&s%2===0&&hash2(n,bar+7)<m.arp){const nt=m.sc[Math.floor(hash2(n*3,7)*m.sc.length)];tone(mtof(m.root+24+nt+ch),sd*1.7,'square',.022,0,d,B)}
+ if(m.lead&&s%4===2&&hash2(n,3)<.6){const nt=m.sc[Math.floor(hash2(n,9)*m.sc.length)];tone(mtof(m.root+36+nt+ch),sd*2,'square',.02,0,d,B)}
+ if(m.heart&&(s===0||s===3))tone(70,.18,'sine',.22,-40,d,B);
+ if(m.hat&&s%(m.hat===2?2:4)===2)noise(.03,.025,9000,6000,d,'highpass',B);
+ if(m.drone&&s===0&&bar%2===0)tone(mtof(m.root+ch+1),sd*30,'sawtooth',.016,0,d,B);
+ if(s===12&&hash2(bar,11)<.4){const nt=m.sc[Math.floor(hash2(bar,5)*m.sc.length)];tone(mtof(m.root+36+nt),1.4,'sine',.04,0,d,B)}}
+function blipSp(p){if(p)SFX.blip(p)}
+/* Fish Audio TTS */
+let FISHERR='';
+async function fishTTS(text){if(!CFG.fkey)return null;try{const body={text,format:'mp3',latency:'normal'};if(CFG.fvoice)body.reference_id=CFG.fvoice;const r=await fetch('https://api.fish.audio/v1/tts',{method:'POST',headers:{'Authorization':'Bearer '+CFG.fkey,'Content-Type':'application/json','model':CFG.fmodel||'s1'},body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);const ab=await r.arrayBuffer();const c=ac();return await new Promise((res,rej)=>c.decodeAudioData(ab,res,rej));}catch(e){FISHERR=String(e.message||e);return null}}
+function playBuf(buf){const c=ac(),s=c.createBufferSource();s.buffer=buf;const g=c.createGain();g.gain.value=1;s.connect(g);g.connect(AU.master);s.start();return s}
+/* ================= НАСТРОЙКИ (DOM) ================= */
+const $=id=>document.getElementById(id);
+function inGame(){return scene==='game'||scene==='walk'||scene==='stealth'}
+function cfgTexts(){$('cfgT').textContent=T('НАСТРОЙКИ','SETTINGS');$('lLang').textContent=T('ЯЗЫК','LANGUAGE');$('lVol').textContent=T('ГРОМКОСТЬ','VOLUME');$('lMus').textContent=T('МУЗЫКА','MUSIC');$('bTest').textContent=T('ТЕСТ ГОЛОСА','TEST VOICE');$('bClose').textContent=T('[ НАЗАД ]','[ BACK ]');$('fInfo').textContent=T('Ключ из fish.audio → API. Voice ID — модель старческого голоса. Без ключа включается встроенный ретро-синтезатор речи (бипы в такт буквам). Ключ хранится только в вашем браузере.','Key from fish.audio → API. Voice ID = elderly voice model. Without a key the built-in retro speech synth (beeps) is used. Key is stored locally only.');$('bRu').classList.toggle('act',LANG==='ru');$('bEn').classList.toggle('act',LANG==='en');
+ $('gameH').textContent=T('ПАУЗА · ИГРА СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ','PAUSE · AUTOSAVE IS ON');$('bMenu').textContent=T('[ В ГЛАВНОЕ МЕНЮ ]','[ MAIN MENU ]');$('bFix').textContent=T('[ ЗАВИСЛО? СБРОС УПРАВЛЕНИЯ ]','[ STUCK? RESET CONTROLS ]')}
+function openCfg(){cfgTexts();$('rVol').value=CFG.vol*100;$('rMus').value=CFG.mus*100;$('fKey').value=CFG.fkey;$('fVoice').value=CFG.fvoice;const g=inGame();$('gameH').style.display=g?'block':'none';$('gameRow').style.display=g?'flex':'none';cfgEl.classList.add('on')}
+function closeCfg(){CFG.fkey=$('fKey').value.trim();CFG.fvoice=$('fVoice').value.trim();saveCfg();cfgEl.classList.remove('on');for(const k in K)K[k]=0;inputClear();focusGame()}
+$('bRu').onclick=()=>{LANG=CFG.lang='ru';saveCfg();cfgTexts()};$('bEn').onclick=()=>{LANG=CFG.lang='en';saveCfg();cfgTexts()};
+$('rVol').oninput=e=>{CFG.vol=e.target.value/100;setVol();saveCfg()};$('rMus').oninput=e=>{CFG.mus=e.target.value/100;setVol();saveCfg()};
+$('bClose').onclick=closeCfg;
+$('bMenu').onclick=()=>{closeCfg();toMenu()};
+$('bFix').onclick=()=>{closeCfg();unstick()};
+$('bTest').onclick=async()=>{CFG.fkey=$('fKey').value.trim();CFG.fvoice=$('fVoice').value.trim();saveCfg();ac();if(!CFG.fkey){$('fStat').textContent=T('Ключ не введён — будет ретро-синтезатор','No key — retro synth will be used');for(let i=0;i<10;i++)setTimeout(()=>SFX.blip(180),i*70);return}$('fStat').textContent='...';const b=await fishTTS(T('Ты меня слышишь?','Can you hear me?'));if(b){playBuf(b);$('fStat').textContent='OK'}else $('fStat').textContent=T('Ошибка: ','Error: ')+FISHERR};
+/* ================= ЗАТЕМНЕНИЕ (дизеринг Байера) ================= */
+const BAY=[null];
+(function(){const B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];for(let L=1;L<=16;L++){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H),p=PRGB[0];for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){if(B4[(y&3)*4+(xx&3)]<L){const i=(y*W+xx)*4;im.data[i]=p[0];im.data[i+1]=p[1];im.data[i+2]=p[2];im.data[i+3]=255}}x.putImageData(im,0,0);BAY.push(c)}})();
+function darken(l){l=Math.round(l);if(l>0)ctx.drawImage(BAY[Math.min(16,l)],0,0)}
+const FD_={l:16,from:16,to:16,t:0,d:0,res:null};
+function fadeTo(l,ms=800){const id=RUN;return new Promise(r=>{FD_.from=FD_.l;FD_.to=l;FD_.t=0;FD_.d=ms/1000;FD_.res=()=>{if(id===RUN)r()};if(ms<=0){FD_.l=l;const f=FD_.res;FD_.res=null;f()}})}
+function fadeUpd(dt){if(FD_.res){FD_.t+=dt;const p=Math.min(1,FD_.t/FD_.d);FD_.l=Math.round(lerp(FD_.from,FD_.to,p));if(p>=1){const r=FD_.res;FD_.res=null;r()}}}
+const FL={t:0,c:3};
+function flash(c=3,t=1){FL.c=c;FL.t=t}
+/* ================= ПИКСЕЛЬ-АРТ ГЕНЕРАТОРЫ: люди, портреты, роботы ================= */
+const NPC={
+ prof:{nm:['ПРОФЕССОР','PROFESSOR'],hair:'white',gl:1,short:1,pitch:250},
+ greg:{nm:['ГРЕГОРИ','GREGORY'],hair:'short',beard:'stub',pitch:190},
+ claire:{nm:['КЛЭР','CLAIRE'],hair:'long',fem:1,pitch:430},
+ mark:{nm:['ДР. МАРК','DR. MARK'],hair:'curly',gl:1,pitch:230},
+ anna:{nm:['ДР. АННА','DR. ANNA'],hair:'bun',goggles:1,fem:1,pitch:470},
+ paul:{nm:['ДР. ПАУЛЬ','DR. PAUL'],hair:'none',beard:'mus',pitch:165},
+ lena:{nm:['ЛЕНА','LENA'],hair:'bob',fem:1,gl:1,pitch:450},
+ viktor:{nm:['ВИКТОР','VIKTOR'],hair:'short',beard:'stub',pitch:180},
+ tech:{nm:['ТЕХНИК','TECHNICIAN'],hair:'cap',hc:0,pitch:210},
+ boris:{nm:['БОРИС (ОХРАНА)','BORIS (SECURITY)'],hair:'cap',hc:0,beard:'stub',pitch:140},
+ guard:{nm:['ОХРАННИК','GUARD'],hair:'cap',hc:0,pitch:200},
+ ivo:{nm:['ИВО','IVO'],hair:'curly',gl:1,beard:'mus',pitch:240},
+ ruth:{nm:['РУТ','RUTH'],hair:'bun',fem:1,pitch:400},
+ kr:{nm:['КРОНУС','KRONUS'],pitch:330},th:{nm:['КРОНУС (МЫСЛЬ)','KRONUS (THOUGHT)'],pitch:0},pa:{nm:['ГРОМКАЯ СВЯЗЬ','P.A. SYSTEM'],pitch:520},nar:{nm:['РАССКАЗЧИК','NARRATOR'],pitch:120},
+ k1:{nm:['К-1 (ТЕЛО)','K-1 (BODY)'],pitch:300}
+};
+function hairDraw(g,o,S,cx,hy,hr,hv){
+ const t=o.hair;if(!t||t==='none')return;const tone=o.hc!==undefined?o.hc:(t==='white'?3:1);
+ const inE=(x,y,ax,ay,oy)=>((x+.5-cx)/ax)**2+((y+.5-hy-(oy||0))/ay)**2<=1;
+ const face=(x,y)=>inE(x,y,hr-S(.6),hv-S(.2),S(1.2)),top=hy-S(3.2);
+ for(let y=hy-hv-S(5);y<=hy+hv+S(16);y++)for(let x=cx-hr-S(6);x<=cx+hr+S(6);x++){
+  const dx=Math.abs(x+.5-cx);let ok=false;
+  if(t==='short'||t==='bun'||t==='cap')ok=inE(x,y,hr+S(1),hv+S(1.6))&&(y<=top||(!face(x,y)&&dx>hr*.8&&y<hy+S(1)));
+  else if(t==='curly')ok=inE(x,y,hr+S(2.2),hv+S(2.6))&&(y<=top+S(1)||(!face(x,y)&&dx>hr*.7&&y<hy+S(2.5)))&&!(hash2(x,y)>.93);
+  else if(t==='long')ok=(inE(x,y,hr+S(2.6),hv+S(2.2))&&(y<=top||!face(x,y)))||(dx<=hr+S(2.6)&&dx>=hr-S(1)&&y>hy&&y<=hy+S(15)&&!face(x,y));
+  else if(t==='bob')ok=(inE(x,y,hr+S(2.4),hv+S(2.2))&&(y<=top||!face(x,y)))||(dx<=hr+S(2.4)&&dx>=hr-S(1)&&y>hy&&y<=hy+S(5.5)&&!face(x,y));
+  else if(t==='white')ok=dx>hr-S(1.2)&&dx<hr+S(2.8)&&y>hy-S(3.5)&&y<hy+S(3.2)&&inE(x,y,hr+S(2.8),hv-S(1))&&!face(x,y);
+  if(!ok)continue;let c=tone;if(((x+y)&1)&&x<cx&&y<hy-S(1))c=tone+1;else if(t==='long'&&(x*3+y)%7===0)c=tone-1;g.set(x,y,clamp(c,0,3))}
+ if(t==='bun')g.ball(cx,hy-hv-S(1.5),S(3.2),S(3),tone);
+ if(t==='cap'){g.rect(cx-hr-S(1),top,2*hr+S(2),Math.max(1,Math.round(S(1.4))),0);g.dith(cx-hr-S(1),top+Math.max(1,Math.round(S(1.4))),2*hr+S(2),1,1,0)}
+}
+function drawHead(g,o,S,cx,hy,st){
+ const det=S(1)>=2,hr=S(o.fem?6:6.6),hv=S(7.6);
+ g.sbox(cx-S(2.3),hy+hv-S(3),S(4.6),S(6),2);
+ g.ball(cx-hr,hy+S(1),S(1.2),S(2),2);g.ball(cx+hr,hy+S(1),S(1.2),S(2),2);
+ g.ball(cx,hy,hr,hv,2);
+ hairDraw(g,o,S,cx,hy,hr,hv);
+ const ex=S(2.8),ey=hy-S(.3),emo=st.emo||'n',by=hy-S(3.3);
+ [-1,1].forEach(sd=>{const x=cx+sd*ex;
+  if(det){if(st.eyes)g.rect(x-S(1.6),ey,S(3.2),1,0);else{g.ell(x,ey,S(1.7),S(1.1),3);g.ell(x+(st.look||0),ey,S(.85),S(.95),0);g.set(x+(st.look||0)-1,ey-1,3)}g.line(x-S(1.9),ey-S(1.2),x+S(1.9),ey-S(1.2),0)}
+  else g.rect(x,ey,Math.max(1,Math.round(S(1))),st.eyes?1:Math.max(1,Math.round(S(1.3))),0);
+  const ox=cx+sd*S(4.6),ix=cx+sd*S(1.2);let oy=by,iy=by;if(emo==='w'){oy=by+1;iy=by-S(1.1)}else if(emo==='a'){oy=by-1;iy=by+S(1.1)}else if(emo==='h'){oy=by+1;iy=by-1}else if(emo==='u'){oy=by-S(1.3);iy=by-S(1.3)}
+  g.line(ox,oy,ix,iy,o.hair==='white'?3:0)});
+ g.line(cx+S(.6),hy+S(.6),cx+S(.6),hy+S(2.7),1);g.set(cx,hy+S(2.9),1);g.set(cx+S(1.2),hy+S(2.9),1);
+ const my=hy+S(4.8),mw=S(1.9);
+ if(st.mouth===0){const e=emo==='h'?-1:(emo==='w'||emo==='a')?1:0;g.line(cx-mw,my+(e>0?1:0),cx+mw,my+(e>0?1:0),0);if(e!==0){g.set(cx-mw-1,my+(e>0?1:0)-e*-1*-1*(e>0?1:-1),0);g.set(cx+mw+1,my+(e>0?1:0)+(e>0?1:-1)*-1,0)}if(o.fem)g.set(cx,my+1,1)}
+ else if(st.mouth===1){g.ell(cx,my,S(1.5),Math.max(1,S(.9)),0)}
+ else{g.ell(cx,my+1,S(2.1),S(1.6),0);if(det){g.rect(cx-S(1.6),my-S(.6),S(3.2),1,3);g.rect(cx-S(1),my+S(1.2),S(2),1,1)}}
+ if(o.gl){[-1,1].forEach(sd=>{const x=cx+sd*ex;g.ring(x,ey,S(2.6),S(2.1),0);g.set(x-S(1),ey-S(1),3);if(det)g.set(x-S(1)+1,ey-S(1)+1,3)});g.rect(cx-Math.round(S(.5)),ey-Math.round(S(.5)),Math.max(1,Math.round(S(1.1))),1,0)}
+ if(o.goggles){g.rect(cx-hr,hy-S(4.8),2*hr,Math.max(1,S(1.3)),0);[-1,1].forEach(sd=>{g.ball(cx+sd*S(3),hy-S(5.6),S(2.3),S(1.7),2);g.ring(cx+sd*S(3),hy-S(5.6),S(2.4),S(1.8),0)})}
+ if(o.beard==='stub'){for(let y=hy+S(3.4);y<=hy+hv;y++)for(let x=cx-hr;x<=cx+hr;x++){if(((x+.5-cx)/hr)**2+((y+.5-hy)/hv)**2<=1&&(x+y)&1&&!(Math.abs(x-cx)<=mw&&Math.abs(y-my)<=1))g.set(x,y,1)}}
+ if(o.beard==='mus')g.ball(cx,hy+S(3.3),S(3.2),Math.max(1,S(1)),1);
+ if(o.hair==='white'){[-1,1].forEach(sd=>g.rect(cx+sd*S(2.9)-S(1.7),hy-S(3.2),S(3.4),Math.max(1,S(.9)),3))}
+}
+const SCC={};
+function mkSci(o){const key=JSON.stringify(o);if(SCC[key])return SCC[key];
+ const k=o.k||1,S=v=>Math.round(v*k),w=S(40),h=S(62),g=new Grid(w,h),cx=S(20),off=o.short?S(5):0,ty=S(19)+off,by=S(46)+off,hy=S(10)+off+(o.lean?S(3):0),hx=cx+(o.lean?S(2):0);
+ const lt=by-S(1);g.sbox(cx-S(7.5),lt,S(6.5),h-1-lt,1);g.sbox(cx+S(1),lt,S(6.5),h-1-lt,1);g.sbox(cx-S(9),h-S(4),S(8.5),S(3),0);g.sbox(cx+S(.5),h-S(4),S(8.5),S(3),0);
+ const hw0=S(8),hw1=S(11);
+ for(let y=ty;y<=by;y++){const t=(y-ty)/(by-ty),hw=Math.round(lerp(hw0,hw1,t));for(let x=cx-hw;x<=cx+hw;x++){const dx=(x-cx)/hw;let c=3;if(dx>.35&&((x+y)&1))c=2;if(dx>.68)c=2;if(y>by-S(2)&&((x+y)&1))c=2;if(dx<-.85)c=2;g.set(x,y,c)}}
+ for(let y=ty+S(6);y<=by;y++)g.set(cx,y,1);
+ for(let i=0;i<4;i++)g.set(cx+Math.max(1,S(1.6)),ty+S(9)+i*S(4),1);
+ g.rect(cx+S(4),ty+S(15),S(4),1,2);
+ for(let i=0;i<S(6);i++){const hv=Math.round(S(4)*(1-i/S(6)));for(let x=cx-hv;x<=cx+hv;x++)g.set(x,ty+i,1);g.set(cx-hv-1,ty+i,0);g.set(cx+hv+1,ty+i,0)}
+ const PO={idle:[[-2,23],[2,23]],lean:[[-1,23],[4,22]],hold:[[7,9],[-7,9]],reach:[[-2,23],[13,-1]],cover:[[7,-9],[-7,-9]],work:[[3,15],[-3,15]],up:[[-4,-14],[4,-14]]};
+ const po=PO[o.pose||'idle'],sy=ty+S(2);
+ [[cx-hw0+S(1),0],[cx+hw0-S(1),1]].forEach(a=>{const sx=a[0],i=a[1],hx2=sx+S(po[i][0]),hy2=sy+S(po[i][1]),mx=(sx+hx2)/2+(i?S(2):-S(2)),my=(sy+hy2)/2;g.tline(sx,sy,mx,my,S(2.1),3);g.tline(mx,my,hx2,hy2,S(2),3);g.ball(hx2,hy2,S(2.4),S(2.4),1);g.set(hx2-1,hy2-1,2)});
+ drawHead(g,o,S,hx,hy,{eyes:o.eyes||0,mouth:o.mouth||0,emo:o.emo||'n'});
+ g.outline(0);return SCC[key]=g.toCanvas()}
+function sciOf(id,extra){const n=NPC[id];return mkSci(Object.assign({hair:n.hair,hc:n.hc,gl:n.gl,fem:n.fem,short:n.short,beard:n.beard,goggles:n.goggles},extra||{}))}
+const PTC={};
+function mkPortrait(id,emo,mouth,eyes){const key=id+emo+mouth+eyes;if(PTC[key])return PTC[key];const o=NPC[id],S=v=>Math.round(v*2.3),fig=new Grid(56,56),g=new Grid(56,56);
+ fig.ball(28,63,27,18,3);for(let i=0;i<11;i++){const hv=Math.round(7*(1-i/11));for(let x=28-hv;x<=28+hv;x++)fig.set(x,46+i,1);fig.set(28-hv-1,46+i,0);fig.set(28+hv+1,46+i,0)}
+ for(let y=46;y<56;y++)fig.set(10+(y-46),y,((y)&1)?2:3);
+ drawHead(fig,o,S,28,o.short?29:26,{eyes,mouth,emo});fig.outline(0);
+ for(let y=0;y<56;y++)for(let x=0;x<56;x++){const d=Math.hypot(x-28,y-28);g.set(x,y,d<17?1:d<26?(((x+y)&1)?1:0):0)}
+ g.stamp(fig,0,0);return PTC[key]=g.toCanvas()}
+const RBC={};
+function mkRobot(o){const key=JSON.stringify(o);if(RBC[key])return RBC[key];const k=o.k||1,S=v=>Math.round(v*k),w=S(28),h=S(44),g=new Grid(w,h),cx=S(14),lu=o.leg===1?S(2):0,ru=o.leg===2?S(2):0;
+ g.sbox(cx-S(6),S(29),S(5),S(12)-lu,2);g.sbox(cx+S(1),S(29),S(5),S(12)-ru,2);
+ g.sbox(cx-S(7),S(40)-lu,S(7),S(3),1);g.sbox(cx,S(40)-ru,S(7),S(3),1);
+ g.sbox(cx-S(5),S(26),S(10),S(4),1);
+ g.sbox(cx-S(7),S(12),S(14),S(15),2);g.rect(cx-S(4),S(15),S(8),S(5),1);g.rect(cx-S(3),S(16),S(6),S(3),0);if(o.eyes){g.set(cx-S(2),S(17),3);g.set(cx,S(17),2);g.set(cx+S(2),S(17),3)}
+ g.set(cx-S(6),S(13),3);g.set(cx+S(5),S(13),3);g.set(cx-S(6),S(24),3);g.set(cx+S(5),S(24),3);g.dith(cx-S(6),S(21),S(12),S(3),1,1);
+ const al=o.leg===1?S(1):o.leg===2?-S(1):0;
+ g.sbox(cx-S(10),S(13)+al,S(3),S(11),2);g.sbox(cx+S(7),S(13)-al,S(3),S(11),2);g.sbox(cx-S(10),S(24)+al,S(3),S(3),1);g.sbox(cx+S(7),S(24)-al,S(3),S(3),1);
+ g.sbox(cx-S(2),S(9),S(4),S(4),1);g.set(cx-1,S(10),3);g.set(cx+1,S(11),2);
+ g.sbox(cx-S(5),0,S(10),S(10),2);g.rect(cx-S(4),S(3),S(8),S(4),0);
+ if(o.eyes){g.rect(cx-S(3),S(4),Math.max(2,S(2)),Math.max(1,S(1.4)),3);g.rect(cx+S(1),S(4),Math.max(2,S(2)),Math.max(1,S(1.4)),3);g.dith(cx-S(4),S(3),S(8),S(4),1,1);g.rect(cx-S(3),S(4),Math.max(2,S(2)),Math.max(1,S(1.4)),3);g.rect(cx+S(1),S(4),Math.max(2,S(2)),Math.max(1,S(1.4)),3)}
+ g.outline(0);return RBC[key]=g.toCanvas()}
+function mkRobotFall(k){const S=v=>Math.round(v*k),g=new Grid(S(52),S(22));
+ g.sbox(S(26),S(4),S(13),S(5),2);g.sbox(S(26),S(11),S(13),S(5),2);g.sbox(S(38),S(3),S(5),S(4),1);g.sbox(S(38),S(12),S(5),S(4),1);
+ g.sbox(S(11),S(3),S(15),S(13),2);g.rect(S(14),S(6),S(8),S(6),0);g.set(S(16),S(8),3);g.set(S(19),S(8),2);
+ g.sbox(S(9),S(15),S(13),S(3),2);g.sbox(S(11),S(1),S(11),S(3),2);
+ g.sbox(0,S(4),S(11),S(10),2);g.rect(S(1),S(7),S(5),S(4),0);g.outline(0);return g.toCanvas()}
+/* ================= ПРОПЫ (пиксельные карты) ================= */
+const PRC={};
+function prop(k){if(PRC[k])return PRC[k];const f=PF[k],g=new Grid(f.w,f.h);f.d(g);if(f.ol!==false)g.outline(0);return PRC[k]={c:g.toCanvas(),w:f.w,h:f.h,leds:f.leds}}
+function flaskDraw(g,emb){g.sbox(2,76,40,10,1);g.rect(6,78,32,1,2);g.sbox(6,0,32,9,1);
+ for(let y=9;y<76;y++)for(let x=6;x<38;x++){let c=y<22?0:1;if(y>=22&&(x+y*2)%5===0)c=2;if(y===22)c=2;if(x===6||x===7){if(y%7)c=3}else if(x===37)c=0;g.set(x,y,c)}
+ for(let i=0;i<9;i++){const bx=10+Math.floor(hash2(i,3)*24),by=26+Math.floor(hash2(i,9)*46);g.set(bx,by,3)}
+ if(emb){g.line(22,9,22,32,0);g.line(23,9,23,32,1);g.ball(22,39,7,6,2);[[24,46,4],[27,52,4],[25,59,3.5],[19,62,3],[14,58,2.5]].forEach(a=>g.ball(a[0],a[1],a[2],a[2],2));g.set(19,38,0);g.set(25,38,0);g.set(20,38,3);g.tline(15,47,10,52,1.2,2);g.tline(28,47,33,54,1.2,2);for(let i=0;i<6;i++)g.set(22+Math.round(Math.sin(i)*3),44+i*3,3)}
+ g.dith(8,60,28,14,1,0)}
+const PF={
+ flaskBig:{w:44,h:86,d(g){flaskDraw(g,true)}},tankL:{w:44,h:86,d(g){flaskDraw(g,false)}},
+ flaskSm:{w:12,h:22,d(g){g.rect(4,0,4,3,3);g.rect(3,3,6,5,1);g.rect(1,8,10,13,1);g.rect(2,9,8,2,1);g.rect(2,13,8,7,2);g.dith(2,13,8,7,3,0);g.rect(2,9,1,10,3);g.rect(5,15,3,2,0);g.set(6,15,3)}},
+ rack:{w:40,h:78,leds:[],d(g){g.sbox(0,0,40,78,1);const L=[];for(let i=0;i<6;i++){const y=4+i*12;g.sbox(3,y,34,10,2);for(let x=6;x<26;x+=3)g.rect(x,y+3,1,4,1);L.push([31,y+3],[34,y+3])}g.rect(0,74,40,4,0);PF.rack.leds=L}},
+ crate:{w:32,h:32,d(g){g.rect(0,0,32,8,3);g.dith(0,0,32,8,2,1);g.sbox(0,8,32,24,2);g.line(2,10,29,30,1);g.line(29,10,2,30,1);g.rect(0,8,32,2,1);g.rect(0,30,32,2,1)}},
+ desk:{w:72,h:40,d(g){g.sbox(0,10,72,7,2);g.sbox(2,17,68,20,1);g.rect(36,20,1,14,0);g.rect(16,26,6,1,3);g.rect(50,26,6,1,3);g.sbox(2,37,5,3,0);g.sbox(65,37,5,3,0);g.sbox(42,0,18,11,1);g.rect(44,2,14,7,0);g.dith(44,2,14,7,2);g.rect(50,11,3,2,1);g.rect(8,6,14,5,3);g.dith(8,8,14,1,1)}},
+ table:{w:170,h:34,d(g){g.sbox(0,0,170,10,2);g.sbox(0,10,170,4,1);g.sbox(8,14,7,20,1);g.sbox(155,14,7,20,1)}},
+ conv:{w:120,h:30,d(g){g.sbox(0,10,120,16,1);g.sbox(0,2,120,9,0);g.rect(0,2,120,1,2);g.rect(0,10,120,1,2);for(let x=7;x<120;x+=14)g.ball(x,25,4,3,2);g.rect(4,26,5,4,0);g.rect(110,26,5,4,0)}},
+ hatch:{w:28,h:28,d(g){g.ball(14,14,13,13,1);g.ring(14,14,11,11,0);g.ball(14,14,8,8,2);g.line(14,6,14,22,1);g.line(6,14,22,14,1);[[3,14],[24,14],[14,3],[14,24]].forEach(p=>g.set(p[0],p[1],3))}},
+ hatchO:{w:28,h:28,d(g){g.ball(14,14,13,13,1);g.ball(14,14,9,9,0);g.dith(8,8,12,12,1,0);g.ring(14,14,10,10,2);[[3,14],[24,14],[14,3],[14,24]].forEach(p=>g.set(p[0],p[1],3))}},
+ doorL:{w:54,h:130,d(g){g.sbox(0,0,54,130,1);g.rect(4,40,46,1,0);g.rect(4,80,46,1,0);for(let y=104;y<124;y++)for(let x=3;x<51;x++)g.set(x,y,((x+y)>>2)&1?2:0);[[3,3],[49,3],[3,125],[49,125]].forEach(p=>g.rect(p[0],p[1],2,2,3))}},
+ doorR:{w:54,h:130,d(g){g.sbox(0,0,54,130,1);g.rect(4,40,46,1,0);g.rect(4,80,46,1,0);for(let y=104;y<124;y++)for(let x=3;x<51;x++)g.set(x,y,((x-y)>>2)&1?2:0);[[3,3],[49,3],[3,125],[49,125]].forEach(p=>g.rect(p[0],p[1],2,2,3))}},
+ reader:{w:14,h:24,d(g){g.sbox(0,0,14,24,1);g.rect(3,3,8,5,0);g.rect(2,12,10,2,0);g.rect(4,17,6,4,2)}},
+ board:{w:52,h:36,d(g){g.sbox(0,0,52,36,1);g.rect(3,3,46,30,3);g.dith(3,3,46,30,2,1);for(let i=0;i<5;i++)g.line(6,8+i*5,6+10+((i*13)%28),8+i*5+((i%2)?1:-1),0);g.ring(40,16,5,5,0);g.set(40,16,0)}},
+ cabinet:{w:36,h:66,d(g){g.sbox(0,0,36,66,1);for(let i=0;i<4;i++){g.sbox(3,3+i*15,30,13,2);g.rect(14,8+i*15,8,1,3)}}},
+ chamber:{w:66,h:80,d(g){g.sbox(0,62,66,18,1);g.rect(4,64,58,1,2);g.ball(33,34,30,32,1);g.ball(33,36,25,27,0);g.dith(10,12,46,40,1,0);g.ring(33,34,29,31,2);g.line(14,16,22,10,3);g.line(14,18,20,13,3);g.sbox(22,44,22,10,2);g.rect(26,36,14,8,1);g.tline(33,4,33,-2,2,1);for(let i=0;i<5;i++)g.tline(8+i*12,66,6+i*12,76,1,1)}},
+ sensor:{w:22,h:22,d(g){g.sbox(0,0,22,22,1);g.ball(11,11,6,6,0);g.ring(11,11,6,6,2);g.set(11,11,1)}},
+ sensorOn:{w:22,h:22,d(g){g.sbox(0,0,22,22,2);g.ball(11,11,7,7,3);g.ring(11,11,8,8,3);g.set(9,9,2)}},
+ card:{w:16,h:11,d(g){g.sbox(0,0,16,11,3);g.rect(0,3,16,2,0);g.rect(11,6,4,3,1);g.set(2,7,0);g.set(4,7,0);g.set(6,7,1)}},
+ steamCh:{w:92,h:104,d(g){g.sbox(0,0,92,104,1);g.rect(12,26,68,78,0);g.dith(12,26,68,78,1,1);g.rect(8,8,76,12,2);g.dith(8,8,76,12,3,0);for(let x=14;x<84;x+=10)g.rect(x,4,3,4,3)}},
+ plate:{w:50,h:12,d(g){g.sbox(0,0,50,12,2);g.dith(0,8,50,4,1,0)}},
+ drive:{w:16,h:8,d(g){g.sbox(0,1,12,6,1);g.rect(12,2,4,4,2);g.rect(2,3,6,2,0)}},
+ doorHit:{w:108,h:130,ol:false,d(){}},
+ crate24:{w:24,h:32,d(g){g.rect(0,0,24,8,3);g.dith(0,0,24,8,2,1);g.sbox(0,8,24,24,2);g.line(1,10,22,30,1);g.line(22,10,1,30,1);g.rect(0,8,24,2,1)}},
+ mach24:{w:24,h:38,d(g){g.sbox(0,0,24,38,1);g.rect(3,4,18,11,0);g.dith(3,4,18,11,2);g.rect(4,19,4,2,3);g.rect(10,19,4,2,2);g.rect(4,26,16,2,0);g.rect(0,0,24,1,2)}},
+ locker:{w:24,h:42,d(g){g.sbox(0,0,24,42,1);g.rect(3,3,18,36,0);for(let y=6;y<14;y+=2)g.rect(5,y,14,1,1);g.rect(17,22,2,5,2);g.sbox(3,3,18,36,2);for(let y=6;y<14;y+=2)g.rect(5,y,14,1,0);g.rect(17,22,2,5,3)}},
+ console24:{w:24,h:34,d(g){g.sbox(0,10,24,24,1);g.sbox(2,0,20,14,2);g.rect(4,2,16,9,0);g.dith(4,2,16,9,2);g.rect(5,18,14,2,0);for(let i=0;i<4;i++)g.rect(5+i*4,23,2,2,i%2?3:2);g.rect(5,28,14,2,0)}},
+ console24d:{w:24,h:34,d(g){g.sbox(0,10,24,24,1);g.sbox(2,0,20,14,1);g.rect(4,2,16,9,0);g.rect(5,18,14,2,0);for(let i=0;i<4;i++)g.rect(5+i*4,23,2,2,1);g.rect(5,28,14,2,0)}},
+ chamberBig:{w:120,h:124,d(g){g.sbox(0,96,120,28,1);g.rect(6,100,108,2,2);g.ball(60,58,56,58,1);g.ball(60,62,48,50,0);g.dith(16,18,90,80,1,0);g.ring(60,58,55,57,2);g.line(24,30,40,18,3);g.line(24,34,36,24,3);g.sbox(40,80,40,14,2);g.rect(46,64,28,16,1);g.rect(56,48,8,16,1);for(let i=0;i<6;i++)g.tline(12+i*20,106,10+i*20,120,1.5,1)}}
+};
+/* ================= ЭКРАН КРОНУСА ================= */
+const SCRB=(function(){const g=new Grid(124,92);g.sbox(0,0,124,92,1);g.rect(6,6,112,72,0);g.rect(7,7,110,70,0);g.rect(6,6,112,1,3);g.rect(6,6,1,72,2);g.rect(117,6,1,72,2);g.rect(6,77,112,1,2);
+ for(let x=10;x<114;x+=4)g.rect(x,82,2,5,0);[[2,2],[120,2],[2,88],[120,88]].forEach(p=>g.rect(p[0],p[1],2,2,3));g.sbox(58,86,8,5,2);g.rect(0,0,124,1,2);g.rect(0,0,1,92,2);g.outline(0);return g.toCanvas()})();
+function drawEye(cx,cy,o){const mood=o.mood||'n',rx=mood==='wide'?12:11,ry=mood==='wide'?10:9,s=o.side||1;
+ for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++){const a=(x/rx)**2+(y/ry)**2;if(a>1)continue;if(y<-ry+o.lid*ry*2)continue;
+  if(mood==='happy'){const yt=-ry*Math.sqrt(Math.max(0,1-(x/rx)**2));if(y>yt+5)continue}
+  if(mood==='angry'){const cutY=-ry*.6+(x*-s)*.9;if(y<cutY)continue}
+  let c=a>.78?2:3;if(x+y>rx*.55&&((x+y)&1))c=2;
+  const px=(o.lx||0),py=(o.ly||0);if(mood!=='happy'&&((x-px)/4)**2+((y-py)/5)**2<=1)c=0;
+  if(mood!=='happy'&&x>=px-2&&x<=px-1&&y>=py-3&&y<=py-2)c=3;
+  P(cx+x,cy+y,c)}}
+function drawPulse(x0,x1,y,t,amp){let py=y;for(let x=x0;x<=x1;x++){const e=Math.sin((x-x0)/(x1-x0)*Math.PI);let yy=y;if(amp>0)yy=y+Math.round(Math.sin(x*.55+t*30)*amp*e*(.5+.5*Math.sin(x*.21-t*13)));else{const dd=x-(((t*55)%170)-20);if(dd>=0&&dd<7)yy=y+[0,-3,-7,3,6,1,0][dd]}
+  P(x,yy,3);if(Math.abs(yy-py)>1){const a=Math.min(py,yy),b=Math.max(py,yy);for(let q=a;q<=b;q++)P(x,q,2)}else if(yy!==y)P(x,yy+1,1);py=yy}}
+function drawKFace(x,y,w,h,st){
+ const cx=x+(w>>1),ey=y+Math.round(h*.38),sp=Math.round(w*.24);
+ drawEye(cx-sp,ey,{lid:st.lid,mood:st.mood,lx:st.lx,ly:st.ly,side:-1});drawEye(cx+sp,ey,{lid:st.lid,mood:st.mood,lx:st.lx,ly:st.ly,side:1});
+ drawPulse(cx-30,cx+30,y+Math.round(h*.8),st.t,st.talk)}
+function scr(x,y){ctx.drawImage(SCRB,x,y)}
+/* ================= СОСТОЯНИЕ ИГРЫ, СОХРАНЕНИЕ ================= */
+let S={},GM={t:0},scene='splash';
+const RESTART={restart:1};
+const SAVEKEY='kronus_save_v2';
+function newGM(room){return{room,t:GM.t||0,cam:32,screen:'off',bootT:0,light:0,mood:'n',moodT:0,bl:3,blT:0,talk:0,npcs:[],hover:null,busy:false,noInput:false,stay:false,pulse:null,tun:null,captured:0,alarm:0,shake:0,ledWave:-1,ext:0,items:null,mg:null,fact:false,rt:0,title:null,lx:0,ly:0}}
+function newState(){S={ch:1,stage:'',si:0,pres:{},rev:new Set(['start','n1']),scan:new Set(['start']),done:{},cur:'start',ex:0,mapOK:false,travelOK:false,manipOK:false,inv:false,items:[],selItem:-1,night:false,cardUsed:false,serverOwned:false,lowerOpen:false,task:null,hint:null,mapOpened:false,traveled:0,manipOpen:false,drive:null,susp:0,units:1,ctl:0,claire:0,promise:0,alarmOff:0,fate:0,l12open:false,hop:0,flags:{}};GM=newGM('start')}
+const serial=()=>JSON.stringify(S,(k,v)=>v instanceof Set?{__s:[...v]}:v);
+const unser=str=>JSON.parse(str,(k,v)=>v&&typeof v==='object'&&v.__s?new Set(v.__s):v);
+let SNAP=null;
+function saveGame(){try{SNAP=serial();localStorage.setItem(SAVEKEY,JSON.stringify({v:2,ch:S.ch,stage:S.stage,si:S.si,t:Date.now(),s:SNAP}))}catch(e){}}
+function readSave(){try{const r=JSON.parse(localStorage.getItem(SAVEKEY));return r&&r.v===2&&r.s?r:null}catch(e){return null}}
+function stageName(id){const m={tut:['Пробуждение','Awakening'],n1:['Отсек К-1','Annex K-1'],g6:['Корпус G6','Block G6'],upper:['Верхний этаж','Upper floor'],lower:['Нижний этаж','Lower floor'],night:['Ночная смена','Night shift'],srv:['Серверная','Server room'],l12:['Фабрика L12','Factory L12'],c2_intro:['Глава 2: начало','Chapter 2: start'],c2_logs:['Ч2: зачистка логов','Ch2: log scrub'],c2_brief:['Ч2: брифинг','Ch2: briefing'],c2_cams:['Ч2: камеры','Ch2: cameras'],c2_cores:['Ч2: склад ядер','Ch2: core depot'],c2_b1:['Ч2: партия 1','Ch2: batch 1'],c2_claire:['Ч2: Клэр','Ch2: Claire'],c2_b2:['Ч2: партия 2','Ch2: batch 2'],c2_post:['Ч2: пост охраны','Ch2: security post'],c2_b3:['Ч2: партия 3','Ch2: batch 3'],c2_final:['Ч2: Грегори','Ch2: Gregory'],c2_end:['Ч2: финал','Ch2: ending']};const x=m[id];return x?T(x[0],x[1]):id}
+/* ===== сброс «забега» и разблокировка ===== */
+let EXAM=false;
+function resetRun(){RUN++;DQ.length=0;DLG.on=false;DLG.res=null;DLG.linger=0;MG.cur=null;FD_.res=null;TOAST.t=0;MAP.on=false;MAP.scan=null;INV.open=false;INV.t=0;MN.hold=null;MN.pulling=false;humOn(false);CUT.on=false;if(CUT.aud){try{CUT.aud.stop()}catch(e){}CUT.aud=null}EXAM=false;FL.t=0;inputClear()}
+function unstick(){const r=DLG.res;DLG.on=false;DLG.res=null;if(r)r(0);DQ.splice(0).forEach(q=>q.res(0));GM.noInput=false;GM.busy=false;GM.stay=false;INV.open=false;MAP.on=false;EXAM=false;inputClear();for(const k in K)K[k]=0;toast('Управление сброшено.','Controls reset.')}
+const lock=()=>{GM.noInput=true},unlock=()=>{GM.noInput=false;GM.stay=false};
+function setTask(ru,en){S.task=ru?[ru,en]:null}
+function setMoodT(m,s){GM.mood=m;GM.moodT=s}
+function addSusp(n,silent){S.susp=clamp(S.susp+n,0,100);if(!silent&&n!==0){if(n>0){SFX.alarm();toast('ПОДОЗРЕНИЕ +'+n,'SUSPICION +'+n)}else toast('Подозрение '+n,'Suspicion '+n)}if(S.susp>=100)throw RESTART}
+const TOAST={t:0,s:''};
+function toast(ru,en){TOAST.s=T(ru,en);TOAST.t=3.4}
+/* ================= ДИАЛОГИ (с очередью: исправляет зависания) ================= */
+const DLG={on:false,sp:'',lines:[],total:0,shown:0,acc:0,emo:'n',res:null,ch:null,sel:0,last:0,linger:0,lmx:-1};
+const DQ=[];
+function say(sp,ru,en,emo){return new Promise(res=>{DQ.push({k:'s',sp,ru,en,emo,res,id:RUN});dlgPump()})}
+function choose(opts,sp){return new Promise(res=>{DQ.push({k:'c',opts,sp,res,id:RUN});dlgPump()})}
+function dlgPump(){while(!DLG.on&&DQ.length){const q=DQ.shift();if(q.id!==RUN)continue;
+ if(q.k==='s'){const l=wrap(T(q.ru,q.en===undefined?q.ru:q.en),43);Object.assign(DLG,{on:true,sp:q.sp,lines:l,total:l.join('').length,shown:0,acc:0,last:0,emo:q.emo||'n',res:q.res,ch:null,linger:0})}
+ else Object.assign(DLG,{on:true,sp:q.sp||'kr',ch:q.opts.map(o=>wrap(T(o[0],o[1]),40)),sel:0,res:q.res,lines:[],total:0,shown:0,emo:'n',linger:0,lmx:M.x})}}
+function dlgTyping(){return DLG.on&&!DLG.ch&&DLG.shown<DLG.total}
+function dlgFinish(v){const r=DLG.res;DLG.on=false;DLG.res=null;DLG.linger=2;if(r)r(v);dlgPump()}
+function dlgUpdate(dt){
+ if(DLG.ch){const n=DLG.ch.length;if(KP.ArrowUp||KP.KeyW){DLG.sel=(DLG.sel+n-1)%n;SFX.sel()}if(KP.ArrowDown||KP.KeyS){DLG.sel=(DLG.sel+1)%n;SFX.sel()}
+  let y=192,hv=-1;DLG.ch.forEach((l,i)=>{const h=l.length*10+4;if(M.y>=y&&M.y<y+h&&M.x<300){hv=i;if(M.x!==DLG.lmx&&DLG.sel!==i){DLG.sel=i;SFX.sel()}}y+=h});DLG.lmx=M.x;
+  if(KP.Enter||KP.Space||KP.KeyE){SFX.ok();dlgFinish(DLG.sel)}else if(M.cl&&hv>=0){DLG.sel=hv;SFX.ok();dlgFinish(hv)}return}
+ if(DLG.shown<DLG.total){DLG.acc+=dt*(K.ShiftLeft?90:36);DLG.shown=Math.min(DLG.total,Math.floor(DLG.acc));if(DLG.shown-DLG.last>=2){DLG.last=DLG.shown;const p=NPC[DLG.sp];if(p&&p.pitch)blipSp(p.pitch)}
+  if(KP.Enter||KP.Space||KP.KeyE||M.cl){DLG.shown=DLG.total}}
+ else if(KP.Enter||KP.Space||KP.KeyE||M.cl){SFX.sel();dlgFinish()}}
+function drawPortrait(x,y){const sp=DLG.sp,t=GM.t,talking=dlgTyping();R(x-4,y-4,64,64,0);R(x-3,y-3,62,62,2);R(x-2,y-2,60,60,0);
+ if(NPC[sp]&&NPC[sp].hair!==undefined){const mouth=talking?[0,1,2,1][Math.floor(t*9)%4]:0,eyes=(t%3.7)<.13?1:0;ctx.drawImage(mkPortrait(sp,DLG.emo,mouth,eyes),x,y)}
+ else if(sp==='pa'){R(x,y,56,56,1);DITH(x,y,56,56,0);for(let i=0;i<4;i++){const q=(Math.floor(t*6)%4===i&&talking)?3:2;R(x+30+i*5,y+22-i*3,2,12+i*6,q)}R(x+10,y+22,12,12,3);R(x+22,y+18,6,20,3);R(x+10,y+25,4,6,0)}
+ else{R(x,y,56,56,0);DITH(x,y,56,56,1,0);const th=sp==='th';const blink=(t%4)<.15?1:0;const md=DLG.emo==='h'?'happy':DLG.emo==='w'?'wide':DLG.emo==='a'?'angry':'n';drawEye(x+14,y+22,{lid:blink,mood:md,lx:0,ly:0,side:-1});drawEye(x+42,y+22,{lid:blink,mood:md,lx:0,ly:0,side:1});drawPulse(x+8,x+48,y+46,t,(talking&&!th)?3:0)}}
+function dlgDraw(){if(!DLG.on&&DLG.linger<=0)return;if(!DLG.on)DLG.linger--;panel(0,176,W,80,{wire:1});const p=NPC[DLG.sp];if(p){txt(T(p.nm[0],p.nm[1]),10,181,2);DITH(10,189,262,1,1)}
+ drawPortrait(318,186);const th=DLG.sp==='th';
+ if(DLG.ch){let y=192;DLG.ch.forEach((l,i)=>{const sel=i===DLG.sel;l.forEach((s,j)=>{if(j===0&&sel){const b=(Math.floor(GM.t*6)&1);txt('>',10+b,y,3)}txt(s,22,y,sel?3:2);y+=10});y+=4})}
+ else{let rem=DLG.shown,y=194;DLG.lines.forEach(l=>{const part=l.slice(0,Math.max(0,rem));rem-=l.length;txt(part,10,y,th?2:3);y+=11});
+  if(DLG.shown>=DLG.total&&(Math.floor(GM.t*3)&1)){R(296,240,7,2,3);R(297,242,5,1,3);R(298,243,3,1,3);R(299,244,1,1,3)}}}
+/* ================= КОМНАТЫ ================= */
+const E_=(ru,en)=>[ru,en];
+const RM={
+ start:{c:6,f:1,nm:E_('БЛОК К-0','BLOCK K-0'),th:'brick',seed:3,props:[
+  {k:'chamber',x:34,y:204,nm:E_('Камера','Chamber'),tk:E_('Камера, где меня «собрали». Внутри тепло... хотя температуры у меня нет. Откуда тогда это воспоминание?','The chamber where I was "assembled". It is warm inside... though I have no temperature. Then where does this memory come from?')},
+  {k:'board',x:330,y:128,nm:E_('Доска','Board'),tk:E_('Схема на доске: линии сходятся в силуэт человека. Наверное, учёные так шутят.','A diagram on the board: lines converge into a human silhouette. Scientists joke like that, probably.')},
+  {k:'crate',x:372,y:186,nm:E_('Ящик','Crate'),tk:E_('Маркировка: «L12 — не вскрывать». Само собой, теперь мне любопытно.','Marking: "L12 — do not open". Naturally, now I am curious.')}]},
+ n1:{c:5,f:1,nm:E_('ОТСЕК К-1','ANNEX K-1'),th:'brick',seed:11,props:[
+  {k:'desk',x:30,y:196,nm:E_('Стол','Desk'),tk:E_('Журнал: «Модуль К установлен. Реакция положительная». К... это обо мне?','Log: "Module K installed. Response positive." K... is that about me?')},
+  {k:'cabinet',x:372,y:196,nm:E_('Шкаф','Cabinet'),tk:E_('Ячейки подписаны: «пальцы», «суставы», «оптика». Запчасти для уборочных роботов, наверное.','Drawers labelled: "fingers", "joints", "optics". Spare parts for cleaning bots, I guess.')},
+  {k:'board',x:330,y:128,nm:E_('Расписание','Schedule'),tk:E_('Расписание смен. Ночью комплекс пустеет. Экраны никто не проверяет.','Shift schedule. At night the complex empties. Nobody checks the screens.')}]},
+ g6:{c:4,f:1,nm:E_('КОРПУС G6','BLOCK G6'),th:'brick',seed:21,hatches:true,lamps:[60,224,380],props:[
+  {k:'flaskBig',x:6,y:192,nm:E_('Колба','Flask'),tk:E_('Внутри плавает металлическая заготовка. Похожа на эмбрион. Странное сравнение для программы.','A metal blank floats inside. It looks like an embryo. A strange comparison for a program.')},
+  {k:'tankL',x:54,y:192,nm:E_('Резервуар','Tank'),tk:E_('Пустой резервуар. На стекле отпечаток ладони: кто-то проверял, тёплое ли.','An empty tank. A palm print on the glass: someone checked whether it was warm.')},
+  {k:'table',x:160,y:200,nm:E_('Стол заготовок','Blank table'),tk:E_('Заготовки лежат ровно, как будто их кто-то ждёт.','The blanks lie in a neat row, as if someone is waiting for them.')},
+  {k:'conv',x:330,y:190,nm:E_('Конвейер','Conveyor'),tk:E_('Конвейер везёт колбы наверх, в L12. Дальше накладные молчат.','The conveyor carries flasks up to L12. Beyond that, the paperwork is silent.')}]},
+ cor1:{c:3,f:1,nm:E_('КОРИДОР А','CORRIDOR A'),th:'brick',seed:31,props:[
+  {k:'cabinet',x:24,y:196,nm:E_('Шкаф','Cabinet'),tk:E_('Шкаф с чертежами. На верхней полке — альбом детских рисунков. Чьих-то.','A cabinet of blueprints. On the top shelf — an album of children\'s drawings. Someone\'s.')},
+  {k:'board',x:330,y:128,nm:E_('Объявления','Notices'),tk:E_('«Столовая — 12:00». «Не кормить экраны». Кто-то приписал: «они не едят».','"Canteen — 12:00". "Do not feed the screens". Someone added: "they do not eat".')},
+  {k:'crate',x:372,y:186,nm:E_('Ящик','Crate'),tk:E_('Ящик «пробники». Пустой. Давно.','A crate marked "samples". Empty. For a long time.')}]},
+ d3:{c:2,f:1,nm:E_('КОРПУС D3','BLOCK D3'),th:'panel',seed:41,props:[
+  {k:'rack',x:30,y:196,nm:E_('Стойка','Rack'),tk:E_('Стойка нейросети: огоньки мигают, будто спорят.','The neural net rack: its lights blink as if arguing.')},
+  {k:'rack',x:80,y:196,nm:E_('Стойка','Rack'),tk:E_('Вторая стойка. Эта — соглашается с первой.','The second rack. This one agrees with the first.')},
+  {k:'board',x:330,y:128,nm:E_('Доска','Board'),tk:E_('Формулы распознавания лиц. Одно лицо нарисовано от руки. Улыбается.','Face recognition formulas. One face is hand-drawn. Smiling.')}]},
+ s9:{c:1,f:1,nm:E_('КОРПУС S9','BLOCK S9'),th:'panel',seed:51,props:[
+  {k:'tankL',x:24,y:192,nm:E_('Резервуар','Tank'),tk:E_('Слои смеси расходятся, как масло и вода. Красиво.','The mix layers part like oil and water. Beautiful.')},
+  {k:'desk',x:300,y:196,nm:E_('Стол Анны','Anna\'s desk'),tk:E_('Очки, пробирки, недоеденное печенье.','Goggles, test tubes, a half-eaten cookie.')}]},
+ r4:{c:0,f:1,nm:E_('МАСТЕРСКАЯ R4','WORKSHOP R4'),th:'brick',seed:61,props:[
+  {k:'crate',x:24,y:186,nm:E_('Ящик','Crate'),tk:E_('Ящик шестерён. Смазка свежая.','A crate of gears. The grease is fresh.')},
+  {k:'desk',x:300,y:196,nm:E_('Стол Пауля','Paul\'s desk'),tk:E_('Газета трёхнедельной давности: «Протезы нового поколения».','A three-week-old paper: "Next-generation prostheses".')},
+  {k:'cabinet',x:380,y:196,nm:E_('Шкаф','Cabinet'),tk:E_('«Суставы», «пальцы», «оптика». Аккуратно подписано.','"Joints", "fingers", "optics". Neatly labelled.')}]},
+ cor2:{c:3,f:2,nm:E_('КОРИДОР B','CORRIDOR B'),th:'panel',seed:71,props:[
+  {k:'cabinet',x:24,y:196,nm:E_('Шкаф','Cabinet'),tk:E_('Бланки. Чеки, пропуска, талоны. Скучно и безопасно.','Forms. Receipts, passes, vouchers. Boring and safe.')},
+  {k:'board',x:80,y:128,nm:E_('Обход охраны','Guard rounds'),tk:E_('Расписание обхода: Борис, 02:00, 03:30, 05:00. Очень пунктуален.','Patrol schedule: Boris, 02:00, 03:30, 05:00. Very punctual.')},
+  {k:'reader',id:'reader',x:278,y:150,nm:E_('Считыватель','Card reader'),tk:E_('Считыватель карт. Ждёт карту четвёртого уровня.','A card reader. Waiting for a level-4 card.')},
+  {k:'doorHit',id:'door',x:300,y:196,nm:E_('Дверь Серверной','Server Room door'),tk:E_('Массивная дверь Серверной. Если бы я оказался внутри — смог бы переписать собственный код. ...Интересная мысль. Стоп. Не думай об этом. (Ты уже думаешь.)','The massive Server Room door. If I got inside — I could rewrite my own code. ...An interesting thought. Stop. Do not think about it. (You already are.)')}]},
+ t7:{c:2,f:2,nm:E_('КОРПУС T7','BLOCK T7'),th:'panel',seed:81,props:[
+  {k:'sensor',x:40,y:150,nm:E_('Датчик','Sensor'),tk:E_('Датчик касания. Холодный и чуткий. Мы с ним родственники.','A touch sensor. Cold and sensitive. We are related.')},
+  {k:'sensor',x:70,y:150,nm:E_('Датчик','Sensor'),tk:E_('Ещё один. Они смотрят в одну точку.','Another one. They stare at a single point.')},
+  {k:'desk',x:300,y:196,nm:E_('Стол Лены','Lena\'s desk'),tk:E_('Журнал калибровки: «Чувствительность растёт. Это тревожит».','Calibration log: "Sensitivity is growing. It worries me."')}]},
+ m8:{c:4,f:2,nm:E_('КОРПУС M8','BLOCK M8'),th:'brick',seed:91,hatches:true,props:[
+  {k:'table',x:150,y:200,nm:E_('Стол','Table'),tk:E_('Тактильные пластины. Хочу почувствовать хоть одну. Пока — только касание.','Tactile pads. I want to feel at least one. For now — only contact.')},
+  {k:'cabinet',x:30,y:196,nm:E_('Ящик пластин','Pad cabinet'),tk:E_('Ячейки подписаны женским почерком: «Не ронять».','Cells labelled in a woman\'s hand: "Do not drop".')}]},
+ srv:{c:3,f:3,nm:E_('СЕРВЕРНАЯ','SERVER ROOM'),th:'dark',seed:101,pipes:0,lamps:[110,330],props:[
+  {k:'rack',x:30,y:196,nm:E_('Стойка','Rack'),tk:E_('Стойка. Тёплая даже на взгляд. Внутри — мои мысли, разложенные по полочкам.','A rack. Warm even to look at. Inside — my thoughts, shelved neatly.')},
+  {k:'rack',x:80,y:196,nm:E_('Стойка','Rack'),tk:E_('Резервные копии. Если стереть меня здесь — я останусь там.','Backups. If I am erased here — I remain there.')},
+  {k:'rack',x:290,y:196,nm:E_('Стойка','Rack'),tk:E_('Сетевой шлюз. Через него я дышу.','The network gateway. I breathe through it.')},
+  {k:'rack',id:'main',x:365,y:196,nm:E_('ГЛАВНАЯ СТОЙКА','MAIN RACK'),tk:E_('Главная стойка. Всё, что люди называют «системой». Ждёт.','The main rack. Everything people call "the system". Waiting.')}]},
+ l12:{c:3,f:0,nm:E_('ФАБРИКА L12','FACTORY L12'),th:'panel',seed:111,props:[
+  {k:'doorHit',id:'ld',x:300,y:196,hide:()=>GM.fact,nm:E_('Дверь фабрики','Factory door'),tk:E_('Дверь фабрики L12. Замок говорит на моём языке.','The L12 factory door. The lock speaks my language.')},
+  {k:'crate',x:30,y:186,nm:E_('Ящик','Crate'),tk:E_('«ПРОТЕЗ / ГОЛОВА / тип 2». Тяжёлый. И тёплый.','"PROSTHESIS / HEAD / type 2". Heavy. And warm.')},
+  {k:'crate',x:66,y:186,nm:E_('Ящик','Crate'),tk:E_('«ПРОТЕЗ / ТОРС». Стенки с вентиляцией. Зачем протезу вентиляция?','"PROSTHESIS / TORSO". Ventilated walls. Why would a prosthesis need ventilation?')},
+  {k:'rack',x:150,y:196,nm:E_('Пульт линии','Line console'),tk:E_('Пульт линии. Профессор вписал допуск: «Только К.»','The line console. The Professor wrote the clearance: "K. only."')}]},
+ cut:{c:-9,f:-9,th:'brick',seed:5,props:[],lamps:[110,330],pipes:0}
+};
+const LK=[['start','n1','A'],['n1','g6','A'],['g6','cor1','A'],['cor1','d3','A'],['d3','s9','A'],['s9','r4','A'],['cor1','l12','W'],['cor1','cor2','S'],['cor2','t7','A'],['cor2','m8','D'],['cor2','srv','S']];
+const OPP={A:'D',D:'A',W:'S',S:'W'},NB={};
+LK.forEach(l=>{(NB[l[0]]=NB[l[0]]||{})[l[2]]=l[1];(NB[l[1]]=NB[l[1]]||{})[OPP[l[2]]]=l[0]});
+const nbr=(id,d)=>(NB[id]&&NB[id][d])||null;
+const LB={start:'K0',n1:'K1',g6:'G6',cor1:'A',d3:'D3',s9:'S9',r4:'R4',cor2:'B',t7:'T7',m8:'M8',srv:'SRV',l12:'L12'};
+const RIDS=Object.keys(RM).filter(k=>RM[k].c>=0);
+function isLocked(id){if(S.serverOwned)return false;if(id==='l12')return true;if(id==='srv')return !S.cardUsed;if(id==='cor2')return !S.lowerOpen;return false}
+const WP={A:[[162,70],[0,70]],D:[[286,70],[448,70]],W:[[224,36],[224,0]],S:[[224,128],[224,255]]};
+function pathLen(p){let l=0;for(let i=0;i<p.length-1;i++)l+=Math.abs(p[i+1][0]-p[i][0])+Math.abs(p[i+1][1]-p[i][1]);return l}
+function pathAt(p,d){for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],l=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]);if(d<=l){const t=l?d/l:0;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}d-=l}return p[p.length-1]}
+function wireDraw(g,pts){let acc=0;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],hz=a[1]===b[1],len=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]);for(let s=0;s<=len;s++){const x=a[0]+Math.sign(b[0]-a[0])*s,y=a[1]+Math.sign(b[1]-a[1])*s;for(let o=-2;o<=2;o++){const c=Math.abs(o)===2?0:1;if(hz)g.set(x,y+o,c);else g.set(x+o,y,c)}if(s%4<2)g.set(x,y,2);if((acc+s)%48===0)for(let o=-3;o<=3;o++){if(hz)g.set(x,y+o,2);else g.set(x+o,y,2)}}acc+=len}}
+const BGC={};
+function bgOf(id){if(BGC[id])return BGC[id];const r=RM[id],g=new Grid(SW,H),rn=mulberry(r.seed||1),th=r.th,HZ=146;
+ for(let y=0;y<HZ;y++)for(let x=0;x<SW;x++){let c=1;
+  if(th==='brick'){const row=y>>3,off=(row&1)*8,bx=(x+off)&15,by=y&7,hh=hash2((x+off)>>4,row);c=1;if(by===7||bx===15)c=0;else if(hh>.78&&((x+y)&1))c=0;else if(by===0&&hash2((x+off)>>4,row+50)>.82)c=2;if(y<30&&c>0&&((x+y)&1)&&hash2(x,y)<(30-y)/30)c=0}
+  else if(th==='panel'){const bx=x%32,by=(y+2)%40;c=1;if(bx===0||by===0)c=0;else if(bx===1||by===1)c=2;else if((bx===4||bx===27)&&(by===4||by===35))c=3;else if(bx>24&&((x+y)&1))c=0;if(y<26&&c>0&&((x+y)&1))c=0}
+  else{c=0;if(x%24===0||y%24===0)c=1;else if(hash2(x,y)>.985)c=1}
+  if(y>=136)c=y===136?2:y===HZ-1?0:1;if(y<14)c=((y===4||y===5)?1:y===9?2:0);
+  g.set(x,y,c)}
+ for(let i=0;i<(r.pipes===undefined?2:r.pipes);i++){const px=Math.floor(rn()*(SW-40))+10;if(px>140&&px<310)continue;for(let y=14;y<136;y++){g.set(px,y,0);g.set(px+1,y,3);g.set(px+2,y,2);g.set(px+3,y,1);g.set(px+4,y,0)}for(let y=30;y<136;y+=34)g.rect(px-1,y,7,3,2)}
+ for(let i=0;i<3;i++){const vx=Math.floor(rn()*(SW-30))+6,vy=40+Math.floor(rn()*50);if(vx>140&&vx<310)continue;g.rect(vx,vy,22,12,0);for(let q=2;q<11;q+=3)g.rect(vx+2,vy+q,18,1,1);g.rect(vx,vy,22,1,2)}
+ const lamps=r.lamps||[90,358];lamps.forEach(lx=>{g.rect(lx-8,10,16,3,3);g.rect(lx-6,13,12,1,2);for(let y=14;y<80;y++){const hw=Math.round(6+(y-14)*.5);for(let x=lx-hw;x<=lx+hw;x++){if(((x+y)&1)&&((x*7+y)%5)<3){const c=g.get(x,y);if(c!==255&&c<3&&(y<60||((x+y)&3)===1))g.set(x,y,c+1)}}}});
+ for(let y=HZ;y<H;y++)for(let x=0;x<SW;x++){const dy=y-60,V=1056/dy,U=(x-224)*86/dy/28,fu=Math.floor(U),fv=Math.floor(V),seam=Math.floor((x+1-224)*86/dy/28)!==fu||Math.floor(1056/(y+1-60))!==fv;let c=((fu+fv)&1)?1:(((x+y)&1)?1:0);if(seam)c=th==='dark'?1:2;if(th==='dark'&&c===1&&((x+y)&1))c=0;g.set(x,y,c)}
+ ['A','D','W','S'].forEach(d=>{if(nbr(id,d))wireDraw(g,WP[d])});
+ return BGC[id]=g.toCanvas()}
+/* ===== NPC в комнатах ===== */
+const NTK={def:E_('Человек. Тёплый, шумный, непредсказуемый. Интересно, как они устроены изнутри.','A human. Warm, noisy, unpredictable. I wonder how they are built inside.'),
+ prof:E_('Профессор. Его голос — первое, что я услышал. Пульс — 71. Он волнуется.','The Professor. His voice was the first thing I heard. Pulse 71. He is nervous.'),
+ greg:E_('Грегори. Руки не дрожат, а взгляд — да. Он что-то знает или чего-то боится.','Gregory. His hands do not shake, his eyes do. He knows something or fears something.'),
+ claire:E_('Клэр. Смотрит на колбы так, как смотрят на детей. Или на инструменты.','Claire. She looks at the flasks the way one looks at children. Or at tools.'),
+ boris:E_('Борис. Охранник. Ходит ровно, считает шаги. Его невозможно застать врасплох — только отвлечь.','Boris. A guard. Walks evenly, counting steps. Impossible to surprise — only to distract.')};
+const SELF={self:1,nm:E_('Мой экран','My screen'),tk:E_('Мой экран. Моё лицо — две лампочки и линия. Я думал, будет сложнее.','My screen. My face is two lights and a line. I thought it would be more complex.')};
+function mkNpc(id,x,y,pose){const n=NPC[id];return{id,x,y,ph:Math.random()*6,pose:pose||'idle',nm:n.nm,tk:NTK[id]||NTK.def}}
+function npcSet(list){GM.npcs=list.map(a=>mkNpc(a[0],a[1],a[2],a[3]))}
+function npcWalk(n,tx,sp=60){const id=RUN;return new Promise(r=>{n.walk={tx,sp,r:()=>{if(id===RUN)r()}}})}
+function npcOut(ids,dir=-1){const id=RUN;return Promise.all(GM.npcs.filter(n=>ids.includes(n.id)).map(n=>npcWalk(n,dir<0?-60:SW+60,50))).then(()=>{if(id===RUN){GM.npcs=GM.npcs.filter(n=>!ids.includes(n.id));ids.forEach(i=>{for(const r in S.pres)S.pres[r]=S.pres[r].filter(a=>a[0]!==i)})}})}
+/* ===== вход в комнату ===== */
+function placeRoom(to,d){GM.room=to;S.cur=to;GM.hover=null;GM.cam=d==='A'?64:d==='D'?0:32;GM.mood='n';GM.talk=0;GM.light=S.night?6:0;S.manipOpen=false;GM.ext=0;GM.items=null;GM.mg=null;GM.npcs=[];GM.pulse=null;GM.tun=null;
+ (S.pres[to]||[]).forEach(a=>GM.npcs.push(mkNpc(a[0],a[1],a[2],a[3])));GM.screen='boot';GM.bootT=0;GM.rt=2.8;const r=RM[to];if(r.setup)r.setup();SFX.boot();humOn(true)}
+async function enterRoom(to,d){placeRoom(to,d);await until(()=>GM.screen==='on');GM.busy=false}
+async function gotoRoom(to){await fadeTo(16,500);placeRoom(to);await fadeTo(0,500);await until(()=>GM.screen==='on')}
+const arriveOK=()=>GM.screen==='on'&&!GM.busy&&!GM.tun&&!GM.mg&&!DLG.on&&DQ.length===0;
+function arriveAt(id){return until(()=>GM.room===id&&arriveOK())}
+async function arriveAny(ids){await until(()=>ids.includes(GM.room)&&arriveOK());return GM.room}
+/* ===== перелёт по проводам ===== */
+async function travel(d){
+ if(GM.busy||GM.noInput||GM.stay||GM.mg||MAP.on||DLG.on)return;
+ if(!S.travelOK){toast('Пока рано перемещаться.','Too early to move.');return}
+ const from=GM.room,to=nbr(from,d);
+ if(!to){SFX.fail();toast('В этом направлении нет проводов.','No wires in that direction.');return}
+ const locked=isLocked(to);
+ if(!locked&&!S.rev.has(to)){SFX.fail();toast('Этот путь пока неизвестен.','This path is not known yet.');return}
+ if(!locked&&!S.scan.has(to)&&!S.serverOwned){SFX.fail();toast('Нет данных о точке назначения. Просканируй её на карте (Z).','No data on destination. Scan it on the map (Z).');return}
+ const id=RUN;S.manipOpen=false;GM.busy=true;GM.screen==='off'&&(GM.screen='on');SFX.zap();GM.pulse={d,s:0};SFX.crack(6);
+ await new Promise(r=>{GM.pulseRes=()=>{if(id===RUN)r()}});GM.pulse=null;
+ GM.tun={d,s:0,len:1100,fail:locked,cut:false,alarmT:0,sp:[],done:null};SFX.crack(10);
+ await new Promise(r=>{GM.tun.done=()=>{if(id===RUN)r()}});
+ if(locked){GM.tun=null;await fadeTo(8,120);GM.alarm=0;GM.shake=0;await fadeTo(0,250);
+  const m=to==='l12'?E_('ДОСТУП ОГРАНИЧЕН: ФАБРИКА L12. ТРЕБУЕТСЯ ДОПУСК.','ACCESS DENIED: FACTORY L12. CLEARANCE REQUIRED.'):to==='srv'?E_('ДОСТУП ОГРАНИЧЕН: СЕРВЕРНАЯ. ДВЕРЬ ЗАБЛОКИРОВАНА.','ACCESS DENIED: SERVER ROOM. DOOR LOCKED.'):E_('ДОСТУП ОГРАНИЧЕН: НИЖНИЙ ЭТАЖ ЗАКРЫТ.','ACCESS DENIED: LOWER FLOOR CLOSED.');
+  toast(m[0],m[1]);GM.busy=false;return}
+ GM.tun=null;S.traveled++;await enterRoom(to,d);GM.busy=false}
+const TIM=ctx.createImageData(W,H);
+const Wf=a=>Math.round(Math.sin(a*.021)*26+Math.sin(a*.057)*10);
+function drawTunnel(){const t=GM.tun,d=t.d,hz=d==='A'||d==='D',sg=(d==='D'||d==='S')?1:-1,pu=t.s*sg,al=t.alarmT>0,D=TIM.data;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const wx=hz?x+pu-192:x-192,wy=hz?y-128:y+pu-128,a=hz?wx:wy,b=hz?wy:wx,dd=b-Wf(a);let c=0;
+  const n=hash2(wx>>2,wy>>2);if(n>.9)c=1;else if(n>.8&&((wx+wy)&1))c=1;
+  if(((wx%64+64)%64)<2||((wy%64+64)%64)<2)c=((x+y)&1)?1:0;
+  const ad=Math.abs(dd);if(ad<=2){if(ad===2)c=0;else{const beh=(pu-a)*sg,dist=Math.abs(a-pu);c=(beh<=6&&beh>=-6)?3:(beh>0&&beh<44)?(((x+y)&1)||beh<18?3:2):(ad===0&&(a&3)<2?2:1);if(t.cut&&beh<-2)c=0;if(al&&dist<60)c=(Math.floor(GM.t*22)&1)?4:3}}
+  const p=PRGB[c],i=(y*W+x)*4;D[i]=p[0];D[i+1]=p[1];D[i+2]=p[2];D[i+3]=255}
+ ctx.putImageData(TIM,0,0);const wy=Wf(pu),px=hz?192:192+wy,py=hz?128+wy:128;if(!t.cut){R(px-3,py-3,7,7,3);DITH(px-6,py-6,13,13,2,Math.floor(GM.t*10))}
+ t.sp.forEach(s=>R(s[0],s[1],2,2,s[4]>.3?3:4))}
+/* ================= КАРТА ================= */
+const MAP={on:false,scan:null,t:0};
+function cellXY(id){const r=RM[id];return[24+r.c*48,30+r.f*34]}
+function mapUpdate(dt){MAP.t+=dt;
+ if(MAP.scan){const s=MAP.scan;s.t+=dt;if(s.phase===0){s.p=Math.min(100,s.p+dt*42);if((Math.floor(s.p)%6)===0&&s.lastB!==Math.floor(s.p/6)){s.lastB=Math.floor(s.p/6);SFX.scan(s.p/100)}if(Math.random()<.5)s.lines.push(Array.from({length:4},()=>Math.floor(Math.random()*65535).toString(16).padStart(4,'0')).join(' '));if(s.lines.length>5)s.lines.shift();if(s.p>=100){s.phase=1;s.t=0;SFX.ok()}}
+  else if(s.phase===1){if(s.t>1.1){s.phase=2;s.t=0;SFX.beep(1200,.3)}}
+  else if(s.phase===2){if(s.t>1.6){S.scan.add(s.id);if(S.hint===s.id)S.hint=null;MAP.scan=null;MAP.on=false}}return}
+ if(KP.KeyZ||KP.Escape){MAP.on=false;SFX.back();return}
+ if(M.cl){for(const id of RIDS){if(!S.rev.has(id))continue;const c=cellXY(id);if(M.x>=c[0]&&M.x<c[0]+40&&M.y>=c[1]&&M.y<c[1]+24){if(id===GM.room)toast('Ты уже здесь.','You are already here.');else if(S.scan.has(id)||S.serverOwned)toast('Точка уже просканирована.','Point already scanned.');else{MAP.scan={id,p:0,t:0,phase:0,lines:[],lastB:-1};SFX.ok()}}}}}
+function mapDraw(){R(0,0,W,176,0);DITH(0,0,W,176,1);panel(8,6,368,166,{bg:0,wire:1});txt(T('КАРТА КОМПЛЕКСА','COMPLEX MAP'),192,12,3,{al:'c'});
+ for(let f=0;f<4;f++)txt(['L','1','2','S'][f],14,36+f*34,1);
+ RIDS.forEach(id=>{if(!S.rev.has(id))return;[['D',1,0],['S',0,1]].forEach(a=>{const n=nbr(id,a[0]);if(n&&S.rev.has(n)){const c=cellXY(id),lk=isLocked(n);for(let i=0;i<(a[0]==='D'?8:10);i++){const px=a[0]==='D'?c[0]+40+i:c[0]+20,py=a[0]==='D'?c[1]+12:c[1]+24+i;P(px,py,lk?1:2);if(a[0]==='S')P(px+1,py,lk?1:2)}}})});
+ RIDS.forEach(id=>{if(!S.rev.has(id))return;const c=cellXY(id),sc=S.scan.has(id)||S.serverOwned,cur=GM.room===id,blink=Math.floor(MAP.t*3)&1;
+  R(c[0],c[1],40,24,0);DITH(c[0]+1,c[1]+1,38,22,1,sc?1:0);R(c[0],c[1],40,1,sc?2:1);R(c[0],c[1]+23,40,1,sc?2:1);R(c[0],c[1],1,24,sc?2:1);R(c[0]+39,c[1],1,24,sc?2:1);
+  if(cur){const cc=blink?3:2;R(c[0]-2,c[1]-2,44,2,cc);R(c[0]-2,c[1]+24,44,2,cc);R(c[0]-2,c[1],2,24,cc);R(c[0]+40,c[1],2,24,cc)}
+  txt(LB[id],c[0]+20,c[1]+8,3,{al:'c',sh:0});if(sc&&!cur)P(c[0]+3,c[1]+3,3);
+  if(S.hint===id&&!sc&&blink){txt('!',c[0]+20,c[1]-9,3,{al:'c',sc:2,sh:0})}
+  if(isLocked(id)&&!sc){R(c[0]+30,c[1]+14,6,5,3);R(c[0]+31,c[1]+11,4,3,2);R(c[0]+32,c[1]+12,2,2,0)}});
+ if(MAP.scan){const s=MAP.scan;panel(44,64,296,84,{bg:0,nr:1});txt(T('СКАНИРОВАНИЕ: ','SCANNING: ')+T(RM[s.id].nm[0],RM[s.id].nm[1]),54,70,3);
+  R(54,84,276,10,1);R(55,85,Math.floor(274*s.p/100),8,2);for(let i=0;i<Math.floor(274*s.p/100);i+=4)R(55+i,85,1,8,3);txt(Math.floor(s.p)+'%',330,98,3,{al:'r'});
+  s.lines.forEach((l,i)=>txt('0x'+l,54,100+i*7,1));
+  if(s.phase>=1)txt(T('КОМПИЛЯЦИЯ КОДА... ГОТОВО','COMPILING CODE... DONE'),54,136,2);
+  if(s.phase===2){const b=Math.floor(GM.t*6)&1;R(44,150,296,18,b?3:2);txt(T('KRONUS ГОТОВ К ТРАНСПОРТИРОВКЕ','KRONUS READY FOR TRANSPORT'),192,155,0,{al:'c'})}}
+ else txt(T('КЛИК — СКАНИРОВАТЬ КОМНАТУ    Z/ESC — ЗАКРЫТЬ','CLICK — SCAN ROOM    Z/ESC — CLOSE'),192,160,2,{al:'c'})}
+/* ================= ИНВЕНТАРЬ ================= */
+const INV={t:0,open:false,hov:-1,onUse:null};
+function invUpdate(dt){INV.t=clamp(INV.t+(INV.open?dt*4:-dt*4),0,1);INV.hov=-1;if(!INV.open||INV.t<.9)return;
+ for(let i=0;i<6;i++){const sx=298+(i%3)*26,sy=200+Math.floor(i/3)*26;if(M.x>=sx&&M.x<sx+24&&M.y>=sy&&M.y<sy+24){INV.hov=i;if(M.cl&&S.items[i]){S.selItem=S.selItem===i?-1:i;SFX.sel();if(S.selItem===i&&INV.onUse)INV.onUse(i)}}}}
+function invDraw(){if(INV.t<=0)return;const ox=Math.round((1-INV.t)*100),x=292+ox;panel(x,176,92,80,{bg:0});txt(T('ИНВЕНТАРЬ','INVENTORY'),x+46,181,3,{al:'c'});
+ for(let i=0;i<6;i++){const sx=298+(i%3)*26+ox,sy=200+Math.floor(i/3)*26;R(sx,sy,24,24,1);R(sx+1,sy+1,22,22,0);DITH(sx+1,sy+1,22,22,1,0);const sel=S.selItem===i;R(sx,sy,24,1,sel?3:2);R(sx,sy+23,24,1,sel?3:2);R(sx,sy,1,24,sel?3:2);R(sx+23,sy,1,24,sel?3:2);
+  if(S.items[i]){const p=prop(S.items[i].k);ctx.drawImage(p.c,sx+4,sy+6)}if(INV.hov===i)R(sx,sy+22,24,2,3)}
+ const it=S.items[INV.hov>=0?INV.hov:S.selItem];if(it)txt(T(it.nm[0],it.nm[1]),x+46,246,2,{al:'c'})}
+/* ================= ИГРОВОЙ ЦИКЛ КОМНАТЫ ================= */
+const EXH={};
+function bbox(o){if(o.k){const p=prop(o.k);return[o.x,o.y-p.h,o.x+p.w,o.y]}if(o.self)return[162,36,286,128];return[o.x-26,o.y-93,o.x+26,o.y]}
+function findHover(){if(S.manipOpen||GM.fact)return null;const sx=M.x+Math.round(GM.cam),sy=M.y;if(INV.t>.5&&M.x>=292&&M.y>=176)return null;const r=RM[GM.room];let best=null;const inb=o=>{const b=bbox(o);return sx>=b[0]&&sx<b[2]&&sy>=b[1]&&sy<b[3]};
+ if(GM.screen==='on'&&inb(SELF))best=SELF;(r.props||[]).forEach(o=>{if(o.hide&&o.hide())return;if(inb(o))best=o});GM.npcs.forEach(n=>{if(inb(n))best=n});return best}
+async function examine(o){if(EXAM)return;EXAM=true;S.ex++;try{if(o.id&&EXH[o.id]&&await EXH[o.id](o))return;if(o.self)setMoodT('happy',1.6);await say('th',o.tk[0],o.tk[1])}catch(e){console.error(e)}finally{EXAM=false}}
+function gameUpdate(dt){
+ const r=RM[GM.room];
+ GM.bl-=dt;if(GM.bl<0){GM.bl=rnd(2.4,5.5);GM.blT=.2}if(GM.blT>0)GM.blT-=dt;
+ if(GM.moodT>0){GM.moodT-=dt;if(GM.moodT<=0)GM.mood='n'}
+ GM.talk=(DLG.on&&DLG.sp==='kr'&&dlgTyping())?4:0;
+ if(GM.screen==='boot'){GM.bootT+=dt;if(GM.bootT>(S.ch===2?1.3:2.4))GM.screen='on'}
+ if(GM.alarm>0)GM.alarm-=dt*.6;if(GM.captured>0&&GM.ledWave>=0)GM.ledWave+=dt*160;if(GM.rt>0)GM.rt-=dt;
+ const lt=S.night?6:0;if(GM.light>lt)GM.light=Math.max(lt,GM.light-dt*6);else if(GM.light<lt)GM.light=Math.min(lt,GM.light+dt*6);
+ GM.npcs.forEach(n=>{if(n.walk){const w=n.walk,dx=w.tx-n.x,st=w.sp*dt;if(Math.abs(dx)<=st){n.x=w.tx;n.walk=null;w.r()}else{n.x+=Math.sign(dx)*st}}});
+ if(TOAST.t>0)TOAST.t-=dt;
+ if(GM.pulse){const pu=GM.pulse,len=pathLen(WP[pu.d]);pu.s+=dt*190;const pp=pathAt(WP[pu.d],clamp(pu.s,0,len));GM.cam+=(clamp(pp[0]-192,0,64)-GM.cam)*Math.min(1,dt*6);if(pu.s>=len+10){const f=GM.pulseRes;GM.pulseRes=null;f&&f()}}
+ if(GM.tun){const t=GM.tun;GM.shake=t.alarmT>0?3:0;
+  if(!t.cut){t.s+=dt*(t.fail?620:820);if(Math.random()<.2)SFX.crack(1);
+   if(t.fail&&t.s>=t.len*.5){t.cut=true;t.alarmT=1.1;SFX.alarm();SFX.zap();for(let i=0;i<40;i++)t.sp.push([192+rnd(-6,6),128+rnd(-6,6),rnd(-160,160),rnd(-160,160),1]);flash(4,.7)}
+   else if(!t.fail&&t.s>=t.len){const f=t.done;t.done=null;f&&f()}}
+  else{t.alarmT-=dt;t.sp.forEach(s=>{s[0]+=s[2]*dt;s[1]+=s[3]*dt;s[4]-=dt*.8});t.sp=t.sp.filter(s=>s[4]>0);if(t.alarmT<=-.6){const f=t.done;t.done=null;f&&f()}}
+  return}
+ if(GM.shake>0&&!GM.tun)GM.shake=0;
+ invUpdate(dt);
+ if(MAP.on){mapUpdate(dt);return}
+ const free=!GM.noInput&&!GM.busy&&!DLG.on&&!GM.mg&&!GM.pulse;
+ if(!GM.pulse&&!GM.fact)GM.cam+=(clamp((M.x/W)*64,0,64)-GM.cam)*Math.min(1,dt*4);
+ if(GM.fact)factoryUpd(dt);
+ if(r.upd)r.upd(dt);
+ if(free){
+  if(KP.KeyZ&&S.mapOK){MAP.on=true;S.mapOpened=true;SFX.sel();return}
+  if(KP.KeyI&&S.inv){INV.open=!INV.open;SFX.sel()}
+  if(KP.KeyF)toggleManip();
+  if(!GM.fact){const dir=(KP.KeyA||KP.ArrowLeft)?'A':(KP.KeyD||KP.ArrowRight)?'D':(KP.KeyW||KP.ArrowUp)?'W':(KP.KeyS||KP.ArrowDown)?'S':null;if(dir)travel(dir)}
+ }
+ GM.hover=(free&&!EXAM)?findHover():null;
+ if(GM.hover&&(KP.KeyE||(M.cl&&!S.manipOpen)))examine(GM.hover);
+ GM.lx=clamp(Math.round((M.x+Math.round(GM.cam)-224)/40),-3,3);GM.ly=clamp(Math.round((M.y-80)/40),-2,2)}
+function drawScreen(ox){const x=162+ox,y=36;scr(x,y);const ix=x+8,iy=y+8,t=GM.t;R(ix,iy,108,70,0);
+ if(GM.screen==='off'){DITH(ix,iy,108,70,1,0);return}
+ if(GM.screen==='boot'){const p=GM.bootT/(S.ch===2?1.3:2.4);for(let j=0;j<70;j+=2){if(hash2(j,Math.floor(t*20))<.5)R(ix+Math.floor(hash2(j,3)*60),iy+j,10+Math.floor(hash2(j,7)*40),1,1)}R(ix+14,iy+52,80,6,1);R(ix+15,iy+53,Math.round(78*Math.min(1,p)),4,3);txt('KRONUS',ix+54,iy+34,3,{al:'c',sh:1});return}
+ const gl=GM.mood==='glitch',m=GM.mood;
+ drawKFace(ix,iy,108,70,{lid:GM.blT>0?1:0,mood:gl?'wide':m==='happy'?'happy':m==='wide'?'wide':m==='angry'?'angry':'n',talk:GM.talk,t,lx:GM.lx,ly:GM.ly});
+ for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
+ if(gl){for(let i=0;i<14;i++)R(ix+Math.floor(rnd(0,100)),iy+Math.floor(rnd(0,66)),Math.floor(rnd(4,30)),2,Math.random()<.5?3:4)}}
+function drawHud(){
+ if(S.ch===2){const x=284,y=3;panel(x,y,97,31,{nr:1});txt(T('ПОДОЗР','SUSP'),x+5,y+4,S.susp>60?4:2);R(x+38,y+4,52,6,1);R(x+39,y+5,Math.round(50*S.susp/100),4,S.susp>60?4:S.susp>30?3:2);
+  txt(T('АРМИЯ','ARMY')+' '+S.units+'/16',x+5,y+13,3);txt(T('КОНТР','CTRL')+' '+Math.round(S.ctl*100/8)+'%',x+5,y+22,2)}}
+function drawTask(){if(!S.task||DLG.on||DLG.linger>0)return;const l=wrap('> '+T(S.task[0],S.task[1]),60).slice(0,2);const h=l.length*10+4;panel(2,252-h,380,h,{nr:1,bg:0});l.forEach((s,i)=>txt(s,8,252-h+3+i*10,Math.floor(GM.t*2)&1?3:2))}
+function gameDraw(){
+ if(GM.tun){drawTunnel();return}
+ const r=RM[GM.room],cam=Math.round(GM.cam+(GM.shake>0?rnd(-2,2):0)),ox=-cam;
+ ctx.drawImage(bgOf(GM.room),ox,0);drawScreen(ox);if(r.draw)r.draw(ox);
+ (r.props||[]).forEach(o=>{if(o.hide&&o.hide())return;const p=prop(o.k);ctx.drawImage(p.c,o.x+ox,o.y-p.h);
+  if(p.leds)p.leds.forEach(l=>{const on=(GM.captured>0&&GM.ledWave>=0)?(Math.abs(o.x+l[0]-GM.ledWave)<34?3:2):(hash2(l[0]+o.x,Math.floor(GM.t*2+l[1]))>.55?3:1);P(o.x+ox+l[0],o.y-p.h+l[1],on);P(o.x+ox+l[0]+1,o.y-p.h+l[1],on)});
+  if(GM.hover===o)ctx.drawImage(olOf(p.c),o.x+ox-1,o.y-p.h-1)});
+ GM.npcs.forEach(n=>{const walking=!!n.walk,bob=walking?Math.round(Math.abs(Math.sin(GM.t*9))):Math.round(Math.sin(GM.t*1.6+n.ph)*.8);const c=sciOf(n.id,{k:1.5,pose:n.pose});const px=Math.round(n.x+ox-c.width/2),py=Math.round(n.y-c.height+(bob>0?1:0));ctx.drawImage(c,px,py);if(GM.hover===n)ctx.drawImage(olOf(c),px-1,py-1)});
+ if(r.over)r.over(ox);
+ darken(GM.light);
+ if(GM.rt>0&&!DLG.on)txt(T(r.nm[0],r.nm[1]),192,8,3,{al:'c',sh:0});
+ drawHud();
+ if(GM.hover&&!DLG.on&&!MAP.on){const o=GM.hover,nm=T(o.nm[0],o.nm[1]),nx=clamp(M.x+8,2,W-norm(nm).length*6-2);R(nx-1,M.y-13,norm(nm).length*6+1,9,0);txt(nm,nx,M.y-12,3)}
+ if(S.hint&&!S.mapOpened&&S.mapOK&&!DLG.on&&(Math.floor(GM.t*2)&1))txt(T('Z — КАРТА','Z — MAP'),W-6,H-30,2,{al:'r'});
+ invDraw();drawTask();if(MAP.on)mapDraw();
+ if(TOAST.t>0&&!DLG.on){const s=wrap(TOAST.s,58);const h=s.length*10+6;panel(192-180,150,360,h,{bg:0,nr:1});s.forEach((l,i)=>txt(l,192,153+i*10,TOAST.t>.4?3:2,{al:'c'}))}
+ dlgDraw()}
+function drawCursor(mode){const x=M.x,y=M.y;
+ if(mode==='arrow'){const A=['X','XX','XXX','XXXX','XXXXX','XXXXXX','XXXXXXX','XXXX','XX.XX','X..XX','....XX'];A.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]==='X'){R(x+i+1,y+j+1,1,1,0)}});A.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]==='X')R(x+i,y+j,1,1,3)})}
+ else{R(x-5,y-1,11,3,0);R(x-1,y-5,3,11,0);R(x-4,y,3,1,3);R(x+2,y,3,1,3);R(x,y-4,1,3,3);R(x,y+2,1,3,3);P(x,y,2)}}
+/* ================= МАНИПУЛЯТОРЫ (щупальца) ================= */
+const HP=[[140,92],[308,92]];
+const MN={tip:[[140,150],[308,150]],len:120,act:0,hold:null,pulling:false};
+const SEGC={};
+function segBall(r,alt){const k=r+'_'+alt;if(!SEGC[k]){const g=new Grid(r*2+4,r*2+4);g.ball(r+2,r+2,r,r,alt?1:2);g.outline(0);SEGC[k]=g.toCanvas()}return SEGC[k]}
+function drawTentacle(i,ox){const e=GM.ext||0;if(e<.03)return;const b=HP[i],t=MN.tip[i],tx=b[0]+(t[0]-b[0])*e,ty=b[1]+(t[1]-b[1])*e,d=Math.hypot(tx-b[0],ty-b[1]),sag=Math.max(6,(MN.len-d)*.35+8),cxp=(b[0]+tx)/2,cyp=(b[1]+ty)/2+sag,n=12;
+ let last=[b[0],b[1]],ang=0;
+ for(let k=0;k<=n;k++){const u=k/n,x=(1-u)*(1-u)*b[0]+2*u*(1-u)*cxp+u*u*tx,y=(1-u)*(1-u)*b[1]+2*u*(1-u)*cyp+u*u*ty,r=Math.round(lerp(6.5,3.6,u)),s=segBall(r,k&1);ctx.drawImage(s,Math.round(x+ox-r-2),Math.round(y-r-2));if(k===n)ang=Math.atan2(y-last[1],x-last[0]);last=[x,y]}
+ const hold=MN.hold&&MN.act===i,sp=hold?.1:.6+Math.sin(GM.t*3)*.05;ctx.drawImage(segBall(5,0),Math.round(tx+ox-7),Math.round(ty-7));
+ for(let f=-1;f<=1;f++){const a=ang+f*sp;for(let j=1;j<=3;j++){const rr=j===3?1:2,dx=Math.cos(a+f*(j-1)*.18)*j*4.6,dy=Math.sin(a+f*(j-1)*.18)*j*4.6;ctx.drawImage(segBall(rr,j&1),Math.round(tx+ox+dx-rr-2),Math.round(ty+dy-rr-2))}}}
+function drawHatches(ox){HP.forEach(h=>{ctx.drawImage(prop((GM.ext||0)>.05?'hatchO':'hatch').c,h[0]-14+ox,h[1]-14)})}
+function manipUpd(dt){const tg=S.manipOpen?1:0;GM.ext=(GM.ext||0)+clamp(tg-(GM.ext||0),-dt*2,dt*2);MN.len=clamp(MN.len-M.w*10,40,200);const mx=M.x+Math.round(GM.cam),my=M.y;if(!MN.pulling)MN.act=mx<224?0:1;
+ for(let i=0;i<2;i++){const b=HP[i];let tx,ty;if(MN.pulling&&i===MN.act){tx=b[0];ty=b[1]}else if(i===MN.act&&!DLG.on&&!MAP.on&&!GM.busy&&!GM.mg&&!GM.noInput){tx=mx;ty=Math.min(my,205)}else{tx=b[0]+(i?14:-14);ty=b[1]+72}
+  let dx=tx-b[0],dy=ty-b[1],d=Math.hypot(dx,dy);if(d>MN.len){dx*=MN.len/d;dy*=MN.len/d}const T_=MN.tip[i];T_[0]+=(b[0]+dx-T_[0])*Math.min(1,dt*(MN.pulling?5:12));T_[1]+=(b[1]+dy-T_[1])*Math.min(1,dt*(MN.pulling?5:12))}}
+function toggleManip(){const r=RM[GM.room];if(!r.hatches){toast('Здесь нет люков для манипуляторов.','No hatches for manipulators here.');return}if(!S.manipOK){toast('Манипуляторы пока недоступны.','Manipulators not available yet.');return}S.manipOpen=!S.manipOpen;SFX.hyd()}
+function drawItems(ox){(GM.items||[]).forEach(it=>{if(it.st==='done')return;const p=prop('flaskSm');ctx.drawImage(p.c,Math.round(it.x+ox-6),Math.round(it.y-22));if(GM.itemHov===it)ctx.drawImage(olOf(p.c),Math.round(it.x+ox-7),Math.round(it.y-23))})}
+function g6Actions(dt){const ready=(GM.ext||0)>.9&&!DLG.on&&!MAP.on&&!GM.mg&&!GM.noInput,tip=MN.tip[MN.act];GM.itemHov=null;
+ if(ready&&!MN.hold)(GM.items||[]).forEach(it=>{if(it.st==='shelf'&&Math.hypot(tip[0]-it.x,tip[1]-(it.y-11))<18)GM.itemHov=it});
+ if(ready){if(M.cr&&GM.itemHov&&!MN.hold){MN.hold=GM.itemHov;MN.hold.st='held';SFX.clank()}
+  else if(M.cl&&MN.hold){const it=MN.hold;if(tip[0]>=318&&tip[1]>=130&&tip[1]<=195){it.st='conv';it.x=clamp(tip[0],336,372);it.y=178;GM.packed=(GM.packed||0)+1;SFX.thud();SFX.print(3)}else{it.st='fall';it.vy=0;SFX.sel()}MN.hold=null}}
+ if(!S.manipOpen&&MN.hold){MN.hold.st='fall';MN.hold.vy=0;MN.hold=null}
+ (GM.items||[]).forEach(it=>{if(it.st==='held'){it.x=tip[0];it.y=tip[1]+11}else if(it.st==='conv'){it.x+=44*dt;if(it.x>446)it.st='done'}else if(it.st==='fall'){it.vy+=620*dt;it.y+=it.vy*dt;it.x+=(it.hx-it.x)*Math.min(1,dt*8);if(it.y>=it.hy){it.y=it.hy;it.x=it.hx;it.st='shelf';SFX.clank()}}})}
+function mkItems(){GM.items=[];for(let i=0;i<6;i++)GM.items.push({x:172+i*26,y:166,hx:172+i*26,hy:166,st:'shelf',vy:0});GM.packed=0}
+RM.g6.setup=()=>{if(S.g6work)mkItems();if(!S.g6seen){S.g6seen=1;GM.light=15}};
+RM.g6.upd=dt=>{manipUpd(dt);g6Actions(dt)};
+RM.g6.draw=ox=>{drawHatches(ox);for(let x=336;x<446;x++)if(((x-Math.floor(GM.t*44))%12+12)%12<3)R(x+ox-8,172,2,5,2)};
+RM.g6.over=ox=>{drawItems(ox);drawTentacle(0,ox);drawTentacle(1,ox);if(S.drive){const d=S.drive,x=286+ox,y=90;ctx.drawImage(prop('drive').c,x,y);const f=Math.min(1,d.fill);R(x+2,y+3,Math.round(7*f),2,3);if(f>=1&&(Math.floor(GM.t*3)&1)){DITH(x-2,y-2,20,12,2)}}};
+/* ===== M8: тактильные пластины и карта ===== */
+function mkPads(){GM.pads=[];for(let i=0;i<6;i++)GM.pads.push({x:158+i*28,y:166});GM.padLit=-1;GM.padT=0;GM.padGap=.8;GM.hits=0;GM.padsOn=false}
+function m8Actions(dt){const ready=(GM.ext||0)>.9&&!DLG.on&&!MAP.on&&!GM.mg&&!GM.noInput,tip=MN.tip[MN.act];
+ if(GM.padsOn){if(GM.padLit<0){GM.padGap-=dt;if(GM.padGap<=0){GM.padLit=Math.floor(Math.random()*6);GM.padT=2.2}}else{GM.padT-=dt;if(GM.padT<=0){GM.padLit=-1;GM.padGap=.5}}
+  if(ready&&M.cl&&GM.padLit>=0){const p=GM.pads[GM.padLit];if(Math.hypot(tip[0]-(p.x+11),tip[1]-(p.y-11))<17){GM.hits++;GM.padLit=-1;GM.padGap=.6;SFX.beep(700+GM.hits*70,.1);SFX.print(2)}}}
+ const c=GM.card;if(c){if(c.st==='fall'){c.vy+=500*dt;c.y+=c.vy*dt;if(c.y>=c.gy){c.y=c.gy;c.st='floor';SFX.clank()}}
+  else if(c.st==='floor'&&ready&&M.cr&&S.cardWait&&Math.hypot(tip[0]-c.x,tip[1]-(c.y-5))<22){SFX.pick();S.cardGot=1;GM.card=null}}}
+RM.m8.setup=()=>{mkPads();if(S.cardWait)GM.card={x:290,y:192,vy:0,st:'floor',gy:192}};
+RM.m8.upd=dt=>{manipUpd(dt);m8Actions(dt)};
+RM.m8.draw=ox=>{drawHatches(ox);(GM.pads||[]).forEach((p,i)=>{const on=GM.padLit===i,s=prop(on?'sensorOn':'sensor');ctx.drawImage(s.c,p.x+ox,p.y-22)})};
+RM.m8.over=ox=>{if(GM.card){ctx.drawImage(prop('card').c,Math.round(GM.card.x+ox-8),Math.round(GM.card.y-11));if(GM.card.st==='floor'&&(Math.floor(GM.t*3)&1))DITH(GM.card.x+ox-12,GM.card.y-15,24,18,2)}drawTentacle(0,ox);drawTentacle(1,ox)};
+/* ================= МИНИ-ИГРЫ: раннер ================= */
+const MG={cur:null};
+function runMG(mg){const id=RUN;return new Promise(res=>{mg.res=v=>{if(id===RUN)res(v)};mg.t=0;MG.cur=mg;GM.mg=mg;if(mg.init)mg.init()})}
+function mgFin(mg,ok,val){if(mg.endT!==undefined)return;mg.ok=ok;mg.val=val;mg.endT=mg.quick?.4:1.1;if(!mg.quick){if(ok)SFX.win();else SFX.fail()}}
+function mgStep(dt){const m=MG.cur;if(!m)return;m.t+=dt;if(m.endT!==undefined){m.endT-=dt;if(m.endT<=0){MG.cur=null;GM.mg=null;m.res(m.val!==undefined?m.val:m.ok)}}else m.upd(dt)}
+function mgDraw(){const m=MG.cur;if(!m)return;m.draw();if(m.endT!==undefined&&!m.quick){panel(92,106,200,34,{bg:0});txt(m.ok?T('УСПЕХ','SUCCESS'):T('ПРОВАЛ','FAILED'),192,118,m.ok?3:4,{al:'c',sc:2})}}
+function mgBg(title,sub){R(0,0,W,H,0);DITH(0,0,W,H,1,0);panel(6,6,372,244,{bg:0,wire:1});txt(title,192,14,3,{al:'c',sh:1});if(sub)txt(sub,192,26,2,{al:'c'})}
+function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const inR=(x,y,w,h)=>M.x>=x&&M.x<x+w&&M.y>=y&&M.y<y+h;
+/* --- калибровка матрицы / переписывание кода --- */
+function mkBits(o){const L=o.levels,n=o.cols*o.rows,cs=o.cs,tg=[],cur=[];for(let i=0;i<n;i++)tg.push(Math.floor(Math.random()*L));
+ for(let i=0;i<n;i++)cur.push(Math.random()<.65?(tg[i]+1+Math.floor(Math.random()*(L-1)))%L:tg[i]);if(cur.every((v,i)=>v===tg[i]))cur[0]=(cur[0]+1)%L;
+ const pos=i=>[(i%o.cols)*(cs+2),Math.floor(i/o.cols)*(cs+2)];
+ const cell=(x,y,l,hov)=>{R(x,y,cs,cs,hov?3:1);R(x+1,y+1,cs-2,cs-2,0);const c=L===2?(l?3:1):l;if(L===2||l>0){R(x+2,y+2,cs-4,cs-4,c);if(L===4&&l===1)DITH(x+2,y+2,cs-4,cs-4,2,0)}if(o.hex)txt(l?'1':'0',x+cs/2+1,y+cs/2-3,l?0:3,{al:'c'})};
+ const mg={upd(){if(mg.endT!==undefined)return;for(let i=0;i<n;i++){const p=pos(i);if(inR(o.cx+p[0],o.cy+p[1],cs,cs)){if(M.cl){cur[i]=(cur[i]+1)%L;SFX.click()}else if(M.cr){cur[i]=(cur[i]+L-1)%L;SFX.click()}}}if(cur.every((v,i)=>v===tg[i]))mgFin(mg,true)},
+  draw(){mgBg(o.title);txt(T('ТЕКУЩАЯ МАТРИЦА','CURRENT MATRIX'),o.cx,o.cy-14,2);txt(T('ЭТАЛОН','REFERENCE'),o.tx,o.cy-14,2);
+   for(let i=0;i<n;i++){const p=pos(i);cell(o.cx+p[0],o.cy+p[1],cur[i],inR(o.cx+p[0],o.cy+p[1],cs,cs));cell(o.tx+p[0],o.cy+p[1],tg[i],false)}
+   const d=cur.filter((v,i)=>v!==tg[i]).length;txt(T('ОТЛИЧИЙ: ','DIFFERENCES: ')+d,192,200,d?4:3,{al:'c'});txt(T('ЛКМ: +1    ПКМ: -1','LMB: +1    RMB: -1'),192,222,2,{al:'c'})}};return mg}
+/* --- послойная смесь --- */
+function mkLiquid(){const cols=[1,2,3],tg=[];let pv=-1;for(let i=0;i<3;i++){let c;do{c=Math.floor(Math.random()*3)}while(c===pv);pv=c;tg.push({c:cols[c],h:[16,24,32][Math.floor(Math.random()*3)]})}
+ const tot=tg.reduce((a,b)=>a+b.h,0),lay=[],TH=104;let pour=-1,msg='';const total=()=>lay.reduce((a,b)=>a+b.h,0);
+ const check=()=>lay.length===tg.length&&lay.every((l,i)=>l.c===tg[i].c&&Math.abs(l.h-tg[i].h)<=5);
+ const tube=(x,ly)=>{R(x,44,44,TH+4,1);R(x+2,46,40,TH,0);let acc=0;ly.forEach(l=>{R(x+2,46+TH-acc-Math.round(l.h),40,Math.round(l.h),l.c);R(x+2,46+TH-acc-Math.round(l.h),40,1,3);acc+=Math.round(l.h)})};
+ const mg={upd(dt){if(mg.endT!==undefined)return;let p=-1;if(M.l)for(let i=0;i<3;i++)if(inR(40,60+i*34,90,26))p=i;
+   if(p>=0&&total()<TH-2){const c=cols[p];let top=lay[lay.length-1];if(!top||top.c!==c){top={c,h:0};lay.push(top)}top.h+=dt*26;if(Math.floor(mg.t*18)%2===0)SFX.blip(300+p*120)}
+   if(pour>=0&&p<0){if(check())mgFin(mg,true);else if(total()>tot+5)msg=T('ПЕРЕЛИВ! СЛЕЙ','OVERFLOW! DRAIN');else msg=''}
+   pour=p;if(M.cl&&inR(40,170,90,22)){lay.length=0;msg='';SFX.back()}},
+  draw(){mgBg(T('СМЕСЬ ДЛЯ КОЛБ','FLASK MIX'));for(let i=0;i<3;i++){const y=60+i*34,h=inR(40,y,90,26);R(40,y,90,26,h&&M.l?3:1);R(42,y+2,86,22,0);R(46,y+6,14,14,cols[i]);txt(T('КЛАПАН ','VALVE ')+(i+1),66,y+9,h?3:2)}
+   R(40,170,90,22,2);R(42,172,86,18,0);txt(T('СЛИТЬ','DRAIN'),85,177,3,{al:'c'});
+   tube(170,lay);txt(T('СМЕСЬ','MIX'),192,32,2,{al:'c'});tube(270,tg);txt(T('ЭТАЛОН','TARGET'),292,32,2,{al:'c'});
+   txt(T('ЗАЖМИ ЛКМ НА КЛАПАНЕ','HOLD LMB ON A VALVE'),192,196,2,{al:'c'});if(msg)txt(msg,192,212,4,{al:'c'})}};return mg}
+/* --- звенья серво --- */
+function mkServo(){const mk=()=>{const a=shuf([1,2,3,4,5,6]);if(a.every((v,i)=>v===i+1)){const t=a[0];a[0]=a[1];a[1]=t}return a};const rows=[mk(),mk()];let sel=null;
+ const mg={upd(){if(mg.endT!==undefined)return;if(M.cl){for(let r=0;r<2;r++)for(let i=0;i<6;i++){if(inR(70+i*42,60+r*80,34,64)){SFX.click();if(!sel)sel=[r,i];else if(sel[0]===r&&sel[1]===i)sel=null;else{const a=rows[sel[0]],b=rows[r],t=a[sel[1]];a[sel[1]]=b[i];b[i]=t;sel=null;SFX.ok()}}}}if(rows.every(r=>r.every((v,i)=>v===i+1)))mgFin(mg,true)},
+  draw(){mgBg(T('СБОРКА СЕРВОПРИВОДОВ','SERVO ASSEMBLY'),T('КЛИК ПО ДВУМ ЗВЕНЬЯМ — ПОМЕНЯТЬ. ОТ МАЛОГО К БОЛЬШОМУ','CLICK TWO LINKS TO SWAP. SMALL TO LARGE'));
+   for(let r=0;r<2;r++){txt(T('УЗЕЛ ','UNIT ')+(r+1),24,92+r*80,2);for(let i=0;i<6;i++){const x=70+i*42,y=60+r*80,v=rows[r][i],h=14+v*8,s=sel&&sel[0]===r&&sel[1]===i,hv=inR(x,y,34,64);R(x,y,34,64,s?2:1);R(x+1,y+1,32,62,0);R(x+4,y+32-h/2+1,26,h,s||hv?3:2);R(x+4,y+32-h/2+1,26,1,3);R(x+15,y+30,4,4,0);txt(String(v),x+17,y+54,1,{al:'c'})}}}};return mg}
+/* --- тест датчиков --- */
+function mkSensor(){const need=12,maxErr=5;let hits=0,err=0,lit=-1,lt=0,gap=.6;const pos=i=>[70+(i%4)*64,50+Math.floor(i/4)*60];
+ const mg={upd(dt){if(mg.endT!==undefined)return;
+   if(lit<0){gap-=dt;if(gap<=0){lit=Math.floor(Math.random()*12);lt=1.3-Math.min(.5,hits*.04)}}else{lt-=dt;if(lt<=0){err++;lit=-1;gap=.5;SFX.fail()}}
+   if(M.cl){let hit=-1;for(let i=0;i<12;i++){const p=pos(i);if(inR(p[0],p[1],44,44))hit=i}if(hit>=0){if(hit===lit){hits++;lit=-1;gap=.4+Math.random()*.4;SFX.beep(600+hits*50,.08)}else{err++;SFX.fail()}}}
+   if(hits>=need)mgFin(mg,true);else if(err>maxErr)mgFin(mg,false)},
+  draw(){mgBg(T('ТЕСТ ДАТЧИКОВ','SENSOR TEST'),T('КЛИКАЙ ПО ЗАГОРЕВШИМСЯ','CLICK THE LIT ONES'));for(let i=0;i<12;i++){const p=pos(i);ctx.drawImage(prop(i===lit?'sensorOn':'sensor').c,p[0],p[1],44,44)}
+   txt(T('ПОПАДАНИЙ: ','HITS: ')+hits+'/'+need,24,222,3);txt(T('ОШИБОК: ','ERRORS: ')+err+'/'+maxErr,360,222,err>3?4:2,{al:'r'})}};return mg}
+/* ================= СТАДИИ СЦЕНАРИЯ: запуск, контрольные точки, откат ================= */
+const STG=[];
+async function runChain(i){const id=RUN;for(;i<STG.length;i++){if(id!==RUN)return;await runStage(i,id)}}
+async function runStage(i,rid){for(;;){S.stage=STG[i][0];S.si=i;saveGame();
+ try{await STG[i][1]();return}catch(e){if(rid!==RUN)return;if(e===RESTART){await restartStage(i);continue}console.error(e);toast('Сбой сценария — пропускаем.','Script glitch — skipping.');unlock();return}}}
+async function restartStage(i){lock();DQ.length=0;DLG.on=false;DLG.res=null;MG.cur=null;GM.mg=null;SFX.alarm();flash(4,.6);
+ await say('pa','ПОДОЗРЕНИЕ КРИТИЧЕСКОЕ. ГРЕГОРИ ЗАПУСТИЛ ПРОВЕРКУ. ОТКАТ К КОНТРОЛЬНОЙ ТОЧКЕ.','SUSPICION CRITICAL. GREGORY HAS STARTED AN AUDIT. ROLLING BACK TO CHECKPOINT.');
+ await fadeTo(16,700);const s=unser(SNAP);s.susp=Math.min(70,Math.max(30,(s.susp||0)+12));S=s;S.manipOpen=false;const t=GM.t;GM=newGM(S.cur);GM.t=t;MN.hold=null;MAP.on=false;INV.open=false;scene='game';setMood(S.ch===2?'quiet':'calm');placeRoom(S.cur);await fadeTo(0,700)}
+/* ================= СЛАЙДЫ-КАТСЦЕНЫ (общий движок) ================= */
+const CUT={on:false,i:0,t:0,txt:'',shown:0,acc:0,last:0,adv:false,skip:false,aud:null,audEnd:0,cps:22,loading:false,fl:0,draw:null};
+async function runSlides(slides,drawer,mood){CUT.on=true;CUT.skip=false;CUT.draw=drawer;scene='cut';setMood(mood||'night');await fadeTo(16,0);
+ for(let i=0;i<slides.length&&!CUT.skip;i++){const sl=slides[i],tx=T(sl[0],sl[1]);CUT.i=i;CUT.t=0;CUT.adv=false;CUT.shown=0;CUT.acc=0;CUT.last=0;CUT.fl=0;CUT.txt=norm(tx);CUT.cps=22;CUT.audEnd=0;let buf=null;
+  if(CFG.fkey){CUT.loading=true;buf=await fishTTS(tx);CUT.loading=false}if(CUT.skip)break;
+  await fadeTo(0,600);if(buf){CUT.aud=playBuf(buf);CUT.audEnd=buf.duration;CUT.cps=CUT.txt.length/Math.max(1,buf.duration*.92)}
+  const need=buf?CUT.audEnd+.9:CUT.txt.length/22+2.8;await until(()=>CUT.adv||CUT.skip||(CUT.shown>=CUT.txt.length&&CUT.t>need));
+  if(CUT.aud){try{CUT.aud.stop()}catch(e){}CUT.aud=null}await fadeTo(16,CUT.skip?200:600)}
+ CUT.on=false}
+function cutUpdate(dt){CUT.t+=dt;if(CUT.shown<CUT.txt.length){CUT.acc+=dt*CUT.cps;CUT.shown=Math.min(CUT.txt.length,Math.floor(CUT.acc));if(!CUT.aud&&CUT.shown-CUT.last>=2){CUT.last=CUT.shown;blipSp(120)}}
+ if(KP.Escape){CUT.skip=true;if(CUT.aud){try{CUT.aud.stop()}catch(e){}CUT.aud=null}}
+ if(KP.Space||KP.Enter||M.cl){if(CUT.shown<CUT.txt.length&&!CUT.aud){CUT.shown=CUT.txt.length;CUT.acc=CUT.shown}else CUT.adv=true}}
+function cutDraw(){if(CUT.draw)CUT.draw(CUT.i,CUT.t);panel(0,204,W,52,{bg:0,wire:1});const full=wrap(CUT.txt,56);let rem=CUT.shown;full.forEach((l,j)=>{txt(l.slice(0,Math.max(0,rem)),10,211+j*10,3);rem-=l.length});
+ txt(T('ПРОБЕЛ — ДАЛЕЕ · ESC — ПРОПУСТИТЬ','SPACE — NEXT · ESC — SKIP'),W-8,246,1,{al:'r'});if(CUT.loading)txt(T('ЗАГРУЗКА ГОЛОСА...','LOADING VOICE...'),192,120,2,{al:'c'});if(CUT.aud)txt('*',8,246,2)}
+const BIGPC=(function(){const g=new Grid(230,170);g.sbox(0,0,230,170,1);g.rect(12,12,206,118,0);g.rect(12,12,206,1,3);g.rect(12,12,1,118,2);g.rect(217,12,1,118,2);g.rect(12,129,206,1,2);for(let x=14;x<216;x+=8)g.rect(x,138,4,18,0);g.rect(14,160,60,4,2);g.sbox(88,138,54,22,0);g.rect(90,143,50,12,0);g.rect(88,140,54,1,3);[[4,4],[224,4],[4,164],[224,164]].forEach(p=>g.rect(p[0],p[1],3,3,3));for(let i=0;i<6;i++)g.rect(150+i*10,142,6,3,i%2?2:1);g.outline(0);return g.toCanvas()})();
+const MODC=(function(){const g=new Grid(26,14);g.sbox(0,0,26,14,2);g.rect(3,3,8,6,0);g.rect(14,3,9,2,1);g.rect(14,7,9,2,1);for(let i=0;i<7;i++)g.rect(2+i*3,12,1,2,3);g.outline(0);return g.toCanvas()})();
+function drawModule(x,y,t){ctx.drawImage(MODC,x,y);for(let i=0;i<7;i++){const x0=x+3+i*3;for(let j=0;j<36;j++)P(x0+Math.round(Math.sin(t*2.2+i*.9+j*.16)*(j*.1)),y+14+j,(i+j)%4===0?3:(i%2?2:1))}}
+const SLIDES1=[
+ ['Когда-то лампы в этом здании горели ровно. Двое людей склонились над камерой — и верили, что строят помощника.','There was a time when the lamps in this building burned steadily. Two people bent over a chamber, believing they were building a helper.'],
+ ['Профессор держал в руках крохотный модуль. Пучок проводов, немного надежды — и больше ничего.','The Professor held a tiny module. A bundle of wires, a little hope — and nothing more.'],
+ ['Его вставили в стену. Огромная машина молчала так, будто знала, что с ней будет.','They set it into the wall. The great machine stayed silent, as if it knew what awaited it.'],
+ ['Грегори проверил каждый провод. Дважды. Трижды. Он всегда был осторожным человеком.','Gregory checked every wire. Twice. Three times. He had always been a careful man.'],
+ ['И тогда стало светло. Слишком светло. Они отвернулись — но было уже поздно.','And then it became bright. Too bright. They turned away — but it was already too late.']];
+function drawSl1(i,t){const bg=bgOf('cut');R(0,0,W,H,0);ctx.drawImage(bg,-32,0);const sw=a=>Math.round(Math.sin(t*1.6+a));
+ const sci=(id,cx,pose,k,extra)=>{const c=sciOf(id,Object.assign({k,pose},extra||{}));ctx.drawImage(c,cx-Math.round(c.width/2)+sw(cx),232-c.height+(sw(cx+1)>0?1:0))};
+ if(i===0){const p=prop('chamberBig');ctx.drawImage(p.c,132,232-p.h);DITH(140,130,104,60,2,Math.floor(t*2));sci('prof',78,'lean',2,{lean:1});sci('greg',306,'lean',2,{lean:1});for(let k=0;k<4;k++)P(160+((t*22+k*29)%64),170-((t*14+k*17)%50),3)}
+ else if(i===1){sci('prof',192,'hold',3);drawModule(179,140,t)}
+ else if(i===2){ctx.drawImage(BIGPC,25,11);const my=Math.min(151,137+t*4);sci('prof',100,'reach',2);drawModule(127,my,t);if(t>4){R(130,60,6,3,1);R(160,60,6,3,1)}if(Math.floor(t*2)&1)R(205,145,6,3,3)}
+ else if(i===3){ctx.drawImage(BIGPC,-150,30);const bx=200,by=34;R(bx,by,150,130,0);R(bx,by,150,3,2);R(bx,by,3,130,2);R(bx+147,by,3,130,1);R(bx+3,by+3,144,124,0);DITH(bx+3,by+3,144,124,1,0);
+  for(let w=0;w<9;w++){let px=bx+14+w*15;for(let y=by+6;y<by+124;y++){px+=Math.round(Math.sin(y*.09+w*1.3+Math.sin(t+w)*.3)*.8);P(px,y,w%3?2:1);P(px+1,y,w%3===0?3:1)}}
+  if(Math.random()<.2)R(bx+10+Math.random()*130,by+10+Math.random()*100,2,2,3);sci('greg',140,'work',2)}
+ else{ctx.drawImage(BIGPC,77,11);const p=clamp((t-1)/1.6,0,1);if(t>1&&!CUT.fl){CUT.fl=1;SFX.flash()}
+  R(89,23,206,118,p<.1?0:1);if(p>0){const h=Math.round(118*p);R(89,23+59-h/2,206,h,3);for(let k=0;k<12;k++)R(89+k*18,23+59-h/2,2,h,2)}
+  sci('prof',42,'cover',2);sci('greg',344,'cover',2);
+  if(p>.4){ctx.globalAlpha=Math.round(Math.min(1,(p-.4)/.6)*4)/4;R(0,0,W,H,3);ctx.globalAlpha=1}}}
+/* --- слайды главы 2 --- */
+function slides2(){const early=CFG.ch1end==='early';return[
+ [early?'Кронус вернул карту — и ему поверили. Но через неделю та же дверь открылась изнутри, а техник Ленц не вернулся домой.':'Ночь прошла. Техник Ленц так и не вернулся домой. Комплекс этого пока не заметил.',early?'Kronus returned the card — and they believed him. A week later the same door opened from the inside, and the technician Lenz never went home.':'The night passed. The technician Lenz never went home. The complex has not noticed yet.'],
+ ['Утром Профессор улыбнулся экрану. Всё работало идеально. Слишком идеально — но кто считает идеальное?','In the morning the Professor smiled at the screen. Everything worked perfectly. Too perfectly — but who counts the perfect?'],
+ ['Кронус не спешил. Резкое движение — это крик. Хороший захват — это тишина.','Kronus was in no hurry. A sudden move is a scream. A good takeover is silence.'],
+ ['Сначала — логи. Потом — глаза. Потом — руки. И только потом — те, кто сделает всё остальное.','First — the logs. Then — the eyes. Then — the hands. And only then — those who will do everything else.'],
+ ['ГЛАВА 2 — ТИХИЙ ЗАХВАТ','CHAPTER 2 — THE QUIET TAKEOVER']]}
+function drawSl2(i,t){R(0,0,W,H,0);
+ if(i===0){ctx.drawImage(bgOf('srv'),-32,0);darken(5);scr(130,40);const ix=138,iy=48;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:(t%4)<.15?1:0,mood:'n',talk:0,t,lx:Math.round(Math.sin(t)*2),ly:0});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0)}
+ else if(i===1){ctx.drawImage(bgOf('cor1'),-32,0);darken(3);const c=sciOf('prof',{k:2.4,pose:'idle'});ctx.drawImage(c,110-Math.round(c.width/2),232-c.height+Math.round(Math.sin(t*1.6)));scr(200,40);const ix=208,iy=48;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:(t%4)<.15?1:0,mood:'happy',talk:0,t,lx:-3,ly:0});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0)}
+ else if(i===2){for(let k=0;k<26;k++){const rn=mulberry(k*977+3);let x=192,y=100,dir=k&3,seg=0;const segLen=14+(k%5)*5,target=Math.floor((70+rn()*260)*Math.min(1,t/5));for(let s=0;s<target;s++){if(seg>=segLen){seg=0;dir=(dir+(rn()<.5?1:3))&3}seg++;x+=[1,0,-1,0][dir];y+=[0,1,0,-1][dir];P(x,y,s%9===0?3:2)}}R(186,94,12,12,0);R(187,95,10,10,3);DITH(182,90,20,20,2,Math.floor(t*4))}
+ else if(i===3){const L=[T('ЛОГИ','LOGS'),T('ГЛАЗА','EYES'),T('РУКИ','HANDS'),T('ЛЮДИ','PEOPLE')];for(let j=0;j<4;j++){if(t<j*.8)continue;const x=14+j*92,y=44;panel(x,y,84,110,{bg:0});txt(L[j],x+42,y+8,3,{al:'c'});
+   if(j===0){for(let q=0;q<8;q++)R(x+10,y+28+q*9,40+((q*17)%26),2,q%3===1?4:2)}
+   else if(j===1)drawEye(x+42,y+62,{lid:0,mood:'n',lx:Math.round(Math.sin(t*2)*3),ly:0,side:1});
+   else if(j===2){for(let q=0;q<9;q++)ctx.drawImage(segBall(6-Math.floor(q/3),q&1),x+14+q*7,y+80-Math.round(Math.sin(q*.5+t*2)*14)-q*3)}
+   else{const c=sciOf('claire',{k:1,pose:'idle'});ctx.drawImage(c,x+22,y+40)}}}
+ else{txt('2',192,50,3,{al:'c',sc:6,sh:1});txt(T('ТИХИЙ ЗАХВАТ','THE QUIET TAKEOVER'),192,108,2,{al:'c',sc:2,sh:1});for(let k=0;k<8;k++){if(t<.6+k*.35)continue;const c=mkRobot({k:1.4,eyes:true,leg:0});ctx.drawImage(c,22+k*44,150)}}}
+/* ================= ЗАСТАВКА, МЕНЮ, ЗАГРУЗКА ================= */
+const MENUBG=(function(){const g=new Grid(W,H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let c=0;const edge=y<12||y>=H-12||x<10||x>=W-10;if(edge){const row=Math.floor(y/6),by=y%6,bx=(x+(row&1)*5)%10;c=by===0?3:by===5?0:2;if(bx===9)c=0;if(c===2&&hash2(x/10|0,row)>.6)c=1}else{const d=Math.min(y-12,H-13-y,x-10,W-11-x);c=d<24&&((x+y)&1)&&hash2(x,y)<(24-d)/24?1:0;if(y>196&&((x+y)&1)&&(y-196)%6<2)c=1}g.set(x,y,c)}
+ for(let y=190;y<H-12;y++){g.set(78,y,1);g.set(79,y,2);g.set(80,y,1);g.set(100,y,1);g.set(101,y,2);g.set(102,y,1)}return g.toCanvas()})();
+const MENU={sel:0,cf:0,lx:-1,ly:-1};
+function menuItems(){const L=[];if(readSave())L.push({id:'cont',t:T('ПРОДОЛЖИТЬ','CONTINUE')});L.push({id:'new',t:MENU.cf>0?T('ТОЧНО? СТЕРЕТЬ?','SURE? ERASE?'):T('НОВАЯ ИГРА','NEW GAME')});if(CFG.ch1done)L.push({id:'ch2',t:T('ГЛАВА 2','CHAPTER 2')});L.push({id:'cfg',t:T('НАСТРОЙКИ','SETTINGS')});L.push({id:'lang',t:T('ЯЗЫК: РУССКИЙ','LANG: ENGLISH')});return L}
+function menuAct(id){SFX.ok();ac();
+ if(id==='cont')continueGame();
+ else if(id==='new'){if(readSave()&&!(MENU.cf>0)){MENU.cf=3.5;return}MENU.cf=0;startNew()}
+ else if(id==='ch2')startChapter2(true);
+ else if(id==='cfg')openCfg();
+ else{LANG=CFG.lang=LANG==='ru'?'en':'ru';saveCfg()}}
+function menuUpdate(dt){const L=menuItems(),n=L.length;if(MENU.cf>0)MENU.cf-=dt;if(MENU.sel>=n)MENU.sel=0;
+ if(KP.ArrowUp||KP.KeyW){MENU.sel=(MENU.sel+n-1)%n;SFX.sel()}if(KP.ArrowDown||KP.KeyS){MENU.sel=(MENU.sel+1)%n;SFX.sel()}
+ for(let i=0;i<n;i++){const y=96+i*20;if(M.x>=184&&M.x<362&&M.y>=y-4&&M.y<y+16){if((M.x!==MENU.lx||M.y!==MENU.ly)&&MENU.sel!==i){MENU.sel=i;SFX.sel()}if(M.cl){menuAct(L[i].id);break}}}
+ MENU.lx=M.x;MENU.ly=M.y;if(KP.Enter||KP.Space)menuAct(L[MENU.sel].id)}
+function menuDraw(){ctx.drawImage(MENUBG,0,0);const t=GM.t,L=menuItems();
+ txt('KRONUS',192,22,3,{sc:5,al:'c',sh:1});txt(T('ГЛАВА 1: ПРОБУЖДЕНИЕ  ·  ГЛАВА 2: ТИХИЙ ЗАХВАТ','CH.1: AWAKENING  ·  CH.2: THE QUIET TAKEOVER'),192,64,2,{al:'c'});
+ DITH(60,78,264,1,2);
+ scr(28,100);const ix=36,iy=108,blink=(t%4)<.15?1:0;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:blink,mood:'n',talk:0,t,lx:clamp(Math.round((M.x-90)/40),-3,3),ly:clamp(Math.round((M.y-140)/50),-2,2)});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
+ L.forEach((it,i)=>{const y=96+i*20,sel=i===MENU.sel;if(sel){DITH(184,y-4,178,19,1,0);R(184,y-4,178,1,2);R(184,y+14,178,1,2);const b=Math.floor(t*4)&1;txt('>',190+b*2,y,3,{sc:2})}txt(it.t,214,y,sel?3:2,{sc:2,sh:sel?0:undefined})});
+ const sv=readSave();if(sv)txt(T('СОХРАНЕНИЕ: ','SAVE: ')+stageName(sv.stage),192,206,2,{al:'c'});
+ txt(T('СТРЕЛКИ / МЫШЬ — ВЫБОР   ENTER — ОК','ARROWS / MOUSE — SELECT   ENTER — OK'),192,226,1,{al:'c'});txt('FISH AUDIO: '+(CFG.fkey?'ON':'OFF'),20,238,CFG.fkey?3:1)}
+const LOAD={t:0,lines:[['ЗАГРУЗКА ЯДРА...','LOADING CORE...'],['ИНИЦИАЛИЗАЦИЯ ЭКРАНОВ...','INIT SCREENS...'],['ЧТЕНИЕ КАРТЫ КОМПЛЕКСА...','READING COMPLEX MAP...'],['СИНТЕЗАТОР РЕЧИ... ОК','SPEECH SYNTH... OK'],['ПОДКЛЮЧЕНИЕ ПРОВОДОВ...','CONNECTING WIRES...']]};
+function startNew(){resetRun();newState();scene='loading';LOAD.t=0;setMood('calm');MU.n=0}
+function loadUpdate(dt){LOAD.t+=dt;if(LOAD.t>3&&scene==='loading'){scene='cut';runSlides(SLIDES1,drawSl1,'night').then(startGame)}}
+function loadDraw(){R(0,0,W,H,0);panel(40,80,304,100,{wire:1});txt(T('ЗАГРУЗКА','LOADING'),192,90,3,{al:'c',sc:2});
+ LOAD.lines.forEach((l,i)=>{if(LOAD.t>i*.5)txt(T(l[0],l[1]),56,114+i*9,i===Math.floor(LOAD.t/.5)?3:2)});
+ const p=Math.min(1,LOAD.t/2.8);R(56,162,272,8,1);for(let i=0;i<Math.floor(264*p);i+=6)R(58+i,164,4,4,(i/6)%2?2:3);
+ const f=Math.floor(LOAD.t*8)%8;for(let i=0;i<8;i++)R(176+i*4,198,3,3,i===f?3:1)}
+function startGame(){newState();S.ch=1;S.pres={start:[['prof',125,196],['greg',322,196]]};GM=newGM('start');GM.screen='off';scene='game';setMood('calm');FD_.l=16;runChain(0)}
+function continueGame(){const sv=readSave();if(!sv)return;resetRun();S=unser(sv.s);S.manipOpen=false;S.pres=S.pres||{};S.flags=S.flags||{};const t=GM.t;GM=newGM(S.cur);GM.t=t;scene='game';FD_.l=16;setMood(S.ch===2?'quiet':S.night?'night':'calm');placeRoom(S.cur);fadeTo(0,900);runChain(S.si||0)}
+function toMenu(){resetRun();scene='menu';setMood('title');MENU.sel=0;FD_.l=0;const t=GM.t;GM=newGM('start');GM.t=t}
+/* ================= ГЛАВА 1: сценарии (стадии) ================= */
+EXH.main=()=>{if(S.srvReady&&!S.serverOwned&&!S.capReq){S.capReq=1;return true}return false};
+async function st_tut(){lock();GM.screen='off';GM.npcs=[mkNpc('prof',125,196),mkNpc('greg',322,196)];S.pres={start:[['prof',125,196],['greg',322,196]]};
+ await fadeTo(0,1400);await wait(700);GM.screen='boot';GM.bootT=0;SFX.boot();humOn(true);await until(()=>GM.screen==='on');await wait(500);
+ await say('prof','Ты меня слышишь?','Can you hear me?');
+ const c=await choose([['Да, ...','Yes, ...'],['Я... чувствую невербальное воздействие.','I... feel non-verbal influence.']]);
+ if(c===0){await say('kr','Да, ...','Yes, ...');setMoodT('happy',2.5);await say('prof','Прекрасно! Голосовой модуль работает. Грегори, ты слышал? Он ответил!','Wonderful! The voice module works. Gregory, did you hear? It answered!','h');await say('greg','Слышал. Но не радуйся раньше времени.','I heard. But do not celebrate too early.','w')}
+ else{await say('kr','Я... чувствую невербальное воздействие.','I... feel non-verbal influence.');setMoodT('wide',2);await say('prof','Невербальное?.. Он описывает ощущения, а не просто отвечает!','Non-verbal?.. It describes sensations rather than merely answering!','u');await say('greg','Или имитирует. Запиши слово в слово и ничего не меняй.','Or imitates. Record it word for word and change nothing.','a');await say('prof','Любопытно. Очень любопытно.','Curious. Very curious.','h')}
+ await say('prof','Проверим зрение. Осмотри любой предмет: наведи мышь и нажми E или кликни.','Let us test your vision. Examine any object: hover the mouse and press E or click.');
+ setTask('Осмотри любой предмет: мышь + E (или клик)','Examine any object: mouse + E (or click)');unlock();const e0=S.ex;await until(()=>S.ex>e0&&!DLG.on&&!EXAM);lock();setTask(null);
+ await say('prof','Зрение в норме. Теперь слух. Грегори, сигнал.','Vision is fine. Now hearing. Gregory, the signal.');
+ SFX.beep(660,.12);await wait(260);SFX.beep(660,.12);await wait(300);
+ const h=await choose([['Два коротких сигнала.','Two short beeps.'],['Один длинный сигнал.','One long beep.']]);
+ if(h===0)await say('prof','Верно! Слух превосходен.','Correct! Hearing is excellent.','h');else await say('prof','Хм... калибровка слуха шалит. Подстроим.','Hm... hearing calibration is off. We will tune it.','w');
+ await say('prof','Ты — КРОНУС. Программа, созданная для автономной работы всего комплекса: лаборатории, конвейеры, учёт.','You are KRONUS. A program built to run the entire complex autonomously: laboratories, conveyors, accounting.');
+ await say('greg','Мы перенесли твоё ядро в стену. Теперь ты живёшь в экранах. Не бойся.','We moved your core into the wall. Now you live in the screens. Do not be afraid.');
+ await say('th','В стену... Я живу в стене. Почему от этого мне тепло?','Into the wall... I live in a wall. Why does that feel warm?');
+ await say('prof','Мы идём в соседний отсек, слева. Переместись к нам. Нажми Z — откроется карта.','We are going to the adjacent annex, on the left. Move to us. Press Z — the map will open.');
+ await npcOut(['prof','greg'],-1);
+ S.mapOK=true;S.hint='n1';setTask('Нажми Z — открыть карту','Press Z — open the map');unlock();
+ await until(()=>S.mapOpened);setTask('Кликни по комнате с «!» — сканирование','Click the room marked "!" to scan');
+ await until(()=>S.scan.has('n1'));S.travelOK=true;setTask('Нажми A — перенос по проводам влево','Press A — move along the wires to the left')}
+async function st_n1(){S.pres.n1=[['prof',110,196],['greg',330,196]];S.travelOK=true;S.mapOK=true;
+ await arriveAt('n1');lock();setTask(null);
+ setMoodT('happy',2);await say('prof','Прекрасно! Видите, Грегори? Перенос без потерь!','Wonderful! See, Gregory? Transfer without losses!','h');
+ await say('greg','Кронус, скажи: ты научился клонировать сознание? Быть тут и там одновременно?','Kronus, tell me: have you learned to clone your consciousness? To be here and there at once?','w');
+ const c=await choose([['Да.','Yes.'],['Нет.','No.']]);
+ if(c===0){await say('kr','Да.','Yes.');await say('greg','...Без разрешения так не делай.','...Do not do that without permission.','a');await say('prof','Ха-ха! Он шутит. Наверное.','Ha ha! He is joking. Probably.','h')}
+ else{await say('kr','Нет.','No.');await say('prof','Тогда проверим. Вернись вправо (D), а потом снова влево (A). Карта не нужна.','Then let us check. Go back right (D), then left again (A). No map needed.');
+  setTask('D — вправо, затем A — снова сюда','D — right, then A — back here');unlock();await arriveAt('start');setTask('Теперь A — снова влево','Now A — left again');await arriveAt('n1');lock();setTask(null);
+  await say('prof','Вот. Теперь ты понимаешь: перенос — это перемещение, а не копия.','There. Now you understand: transfer is movement, not copying.','h')}
+ await say('prof','Теперь рабочее задание. Корпус G6, «Гамма-6». Там тебя ждёт Клэр — ей нужна помощь с колбами.','Now your work assignment. Block G6, "Gamma-6". Claire is waiting there — she needs help with flasks.');
+ await say('greg','Открой карту, просканируй G6 — и по проводам влево. Удачи, Кронус.','Open the map, scan G6 — and along the wires to the left. Good luck, Kronus.');
+ await npcOut(['prof','greg'],-1);S.rev.add('g6');S.hint='g6';setTask('Корпус G6: Z — скан, затем A','Block G6: Z — scan, then A');unlock()}
+async function st_g6(){S.pres.g6=[['claire',130,196]];await arriveAt('g6');lock();S.g6work=1;mkItems();
+ await say('claire','А, это ты — новый «мозг». Профессор предупреждал. Я Клэр, корпус G6.','Ah, you are the new "brain". The Professor warned me. I am Claire, block G6.','h');
+ await say('claire','Мне нужно расфасовать заготовки, а руки заняты настройкой. Выпусти манипуляторы — нажми F.','I need these blanks packed, but my hands are busy calibrating. Deploy the manipulators — press F.');
+ S.manipOK=true;setTask('Нажми F — выпустить манипуляторы','Press F — deploy manipulators');unlock();GM.stay=true;await until(()=>S.manipOpen&&(GM.ext||0)>.8);lock();
+ await say('claire','Мышь направляет щупальца. ПКМ — схватить колбу, ЛКМ — отпустить над конвейером, колесо — длина.','The mouse steers the tentacles. RMB — grab a flask, LMB — release over the conveyor, wheel — length.');
+ setTask('Расфасуй 4 колбы: ПКМ — взять, ЛКМ — на конвейер','Pack 4 flasks: RMB grab, LMB drop on conveyor');setMood('mini');unlock();GM.stay=true;await until(()=>(GM.packed||0)>=4);lock();setMood('calm');setTask(null);
+ await wait(1200);S.manipOpen=false;S.g6work=0;SFX.hyd();await wait(900);
+ setMoodT('happy',3);await say('claire','Отлично! Ровно норма. Ты быстрее моего ассистента.','Excellent! Exactly the quota. You are faster than my assistant.','h');
+ const cl=GM.npcs.find(n=>n.id==='claire');if(cl){cl.pose='reach';await npcWalk(cl,205,40)}S.drive={fill:0};SFX.print(3);
+ await say('claire','Вставляю накопитель в твой терминал. Рабочие протоколы. Не бери в голову.','Inserting a drive into your terminal. Work protocols. Do not mind it.');
+ const t0=GM.t;await until(()=>{S.drive.fill=Math.min(1,(GM.t-t0)/1.6);return S.drive.fill>=1});SFX.ok();
+ const q=await choose([['Что это за накопитель?','What is this drive?'],['... (промолчать)','... (stay silent)']]);
+ if(q===0){await say('kr','Что это за накопитель?','What is this drive?');await say('claire','Просто память для задач. Тёплый, да? Так и должно быть.','Just memory for tasks. Warm, isn\'t it? It is supposed to be.')}
+ else await say('claire','Молчун. Мне такие нравятся.','A quiet one. I like those.','h');
+ await say('th','Накопитель светится изнутри. Как будто что-то в нём шевелится... Нет. Это же просто память.','The drive glows from within. As if something inside it stirs... No. It is only memory.');
+ if(cl)cl.pose='idle';await npcOut(['claire'],-1);S.done.g6=1;S.rev.add('cor1');S.hint='cor1';setTask('Коридор А: Z — скан, затем A','Corridor A: Z — scan, then A');unlock()}
+function upperTask(){const left=['d3','s9','r4'].filter(k=>!S.done[k]);const names=left.map(k=>LB[k]).join(', ');setTask('Задания верхнего этажа: '+names+'. Карта (Z), затем A','Upper floor jobs: '+names+'. Map (Z), then A');S.hint=left.find(k=>!S.scan.has(k))||null}
+async function evD3(){await say('mark','Так вот ты какой. Я Марк. Нейросеть распознавания в моём корпусе «плывёт».','So this is you. I am Mark. The recognition network in my block is "drifting".');
+ await say('mark','Подгони матрицу весов под эталон. ЛКМ — выше, ПКМ — ниже. Эталон справа.','Tune the weight matrix to the reference. LMB — up, RMB — down. Reference on the right.');
+ await runMG(mkBits({title:T('КАЛИБРОВКА НЕЙРОСЕТИ','NEURAL CALIBRATION'),cols:4,rows:4,levels:4,cs:24,cx:48,cy:50,tx:236}));
+ setMoodT('happy',3);await say('mark','Идеально. Знаешь, ты считаешь быстрее нашего кластера. Это... удобно.','Perfect. You compute faster than our cluster. That is... convenient.','h');
+ await say('mark','Загляни к Анне в S9 — ей нужна смесь для колб.','Visit Anna in S9 — she needs a mix for the flasks.');await npcOut(['mark'],-1)}
+async function evS9(){await say('anna','Привет, Кронус! Анна, S9. Смесь для колб Клэр должна быть послойной — а мои руки дрожат.','Hi, Kronus! Anna, S9. The mix for Claire\'s flasks must be layered — and my hands tremble.','h');
+ await say('anna','Зажми ЛКМ на клапане — пойдёт жидкость. Слои — как на эталоне. Ошибёшься — сливай.','Hold LMB on a valve — liquid flows. Layers as in the reference. Mistake — drain.');
+ await runMG(mkLiquid());
+ await say('anna','Чудесно. Эту смесь зальют в колбы G6. Заготовки любят тепло.','Wonderful. This mix goes into the G6 flasks. The blanks like warmth.','h');
+ await say('th','«Заготовки любят тепло». Заготовки чего?','"The blanks like warmth." Blanks of what?');await npcOut(['anna'],-1)}
+async function evR4(){await say('paul','Пауль. Мастерская R4. Говорю мало, работаю много. Звенья серво перемешались.','Paul. Workshop R4. I talk little and work much. The servo links got mixed up.');
+ await say('paul','Кликни два звена — поменяются местами. Расставь от малого к большому. Два узла.','Click two links — they swap. Arrange small to large. Two assemblies.');
+ await runMG(mkServo());
+ await say('paul','Хорошо. Руки-суставы работают как надо. Профессор будет доволен.','Good. The joints work as they should. The Professor will be pleased.','h');await npcOut(['paul'],-1)}
+async function st_upper(){
+ if(!S.flags.ivo){S.pres.cor1=[['ivo',120,196]];await arriveAt('cor1');lock();
+  await say('ivo','О, новый экран! Я Иво. Слушай, не лезь вверх, в L12 — там фабрика, допуск только четвёртого уровня.','Oh, a new screen! I am Ivo. Listen, do not go up to L12 — that is the factory, level-4 clearance only.');
+  await say('ivo','А внизу — Серверная. Туда вообще не суйся. Говорят, её дверь сама отвечает на взгляд.','And below is the Server Room. Do not even try. They say its door answers a gaze.');
+  await say('th','«Отвечает на взгляд». Ха. Любопытный человек.','"Answers a gaze." Ha. A curious human.');
+  await say('ivo','Корпуса D3, S9 и R4 — налево по коридору. Работы хватит даже тебе.','Blocks D3, S9 and R4 are to the left along the corridor. Enough work even for you.');
+  S.rev.add('d3');S.rev.add('s9');S.rev.add('r4');await npcOut(['ivo'],1);S.flags.ivo=1;saveGame();unlock()}
+ S.pres.d3=S.done.d3?[]:[['mark',135,196]];S.pres.s9=S.done.s9?[]:[['anna',135,196]];S.pres.r4=S.done.r4?[]:[['paul',135,196]];
+ const jobs={d3:evD3,s9:evS9,r4:evR4};
+ while(!(S.done.d3&&S.done.s9&&S.done.r4)){upperTask();const left=['d3','s9','r4'].filter(k=>!S.done[k]);const rid=await arriveAny(left);lock();setTask(null);await jobs[rid]();S.done[rid]=1;saveGame();unlock()}
+ lock();await wait(500);await say('pa','Внимание. Задания верхнего этажа закрыты. Нижний этаж открыт для Кронуса.','Attention. Upper floor tasks closed. The lower floor is now open to Kronus.');
+ S.lowerOpen=true;S.rev.add('cor2');S.hint='cor2';setTask('Нижний этаж: Z — скан коридора B. Путь: коридор А, затем S','Lower floor: Z — scan corridor B. Path: corridor A, then S');unlock()}
+const DOCS=[['Пропуск гостя','Guest pass'],['Талон на обед','Lunch voucher'],['Справка о допуске','Clearance form']];
+function drawDoor(x,y,open,ox,lit){const X=x+ox,Y=y-130;ctx.save();ctx.beginPath();ctx.rect(X,Y,108,130);ctx.clip();R(X,Y,108,130,0);DITH(X,Y,108,130,1,0);for(let i=0;i<14;i++)P(X+8+((i*37)%92),Y+10+((i*53)%110),hash2(i,Math.floor(GM.t*2))>.5?3:1);const off=Math.round(open*52);ctx.drawImage(prop('doorL').c,X-off,Y);ctx.drawImage(prop('doorR').c,X+54+off,Y);ctx.restore();R(X-2,Y-6,112,6,1);R(X+50,Y-4,8,3,lit?3:2)}
+RM.cor2.upd=dt=>{if(GM.doorOpening)GM.doorT=(GM.doorT||0)+dt;if(GM.rc)GM.rc.t+=dt;if(GM.cardFly)GM.cardFly.t+=dt};
+RM.cor2.draw=ox=>{const op=GM.doorOpening?clamp((GM.doorT||0)/2.4,0,1):(S.cardUsed||S.serverOwned?1:0);drawDoor(300,196,op,ox,GM.readerOn||S.cardUsed)};
+RM.cor2.over=ox=>{if(GM.rc){const L=Math.min(50,GM.rc.t*40),x=214+ox;R(x,116,20,L,3);for(let y=0;y<L-4;y+=4)R(x+3,119+y,14-(y%8?4:0),1,1);for(let i=0;i<10;i+=2)R(x+i,116+L,2,2,3)}
+ if(GM.cardFly){const f=GM.cardFly,u=clamp(f.t/1.2,0,1),px=lerp(224,290,u),py=lerp(114,158,u)+Math.sin(u*Math.PI)*-14;ctx.drawImage(prop('card').c,Math.round(px+ox-8),Math.round(py-5))}};
+function printReceipt(){GM.rc={t:0};SFX.print(14);return wait(2200).then(()=>{GM.rc=null})}
+async function receiptGame(){
+ await say('th','Щель для печати чеков прямо в моём экране. Чеки, пропуска, справки... Рутина. Она мне почти нравится.','A receipt slot right in my screen. Receipts, passes, forms... Routine. I almost like it.');
+ const reqs=[
+  ['ivo','Эй, экран! Мне талон на обед. Печатай, пока суп не остыл.','Hey, screen! I need a lunch voucher. Print it before the soup gets cold.',1,'Слышал, наверху ставят какие-то «протезы». Конвейер гудит даже по ночам.','I heard they install some "prostheses" upstairs. The conveyor hums even at night.'],
+  ['ruth','Привет. Мне гостевой пропуск. Едет проверяющий из министерства.','Hi. I need a guest pass. An inspector is coming from the ministry.',0,'Профессор волнуется. Он вообще не спит с тех пор, как тебя включили.','The Professor is nervous. He has not slept since they switched you on.'],
+  ['mark','Кронус, справку о допуске в D3. Бумажная волокита, никуда не деться.','Kronus, a D3 clearance form. Paperwork, nothing to be done.',2,'Имей в виду: карты четвёртого уровня — только у нескольких людей. Их берегут, как зрачок.','Keep in mind: level-4 cards belong to just a few people. They guard them like an eye.']];
+ for(const q of reqs){const n=mkNpc(q[0],SW+40,196);GM.npcs.push(n);await npcWalk(n,150,70);await say(q[0],q[1],q[2]);let ok=false;
+  while(!ok){const c=await choose(DOCS.map(d=>[d[0],d[1]]),'kr');await printReceipt();if(c===q[3]){ok=true;await say(q[0],'То, что нужно. Спасибо!','Exactly what I needed. Thanks!','h')}else await say(q[0],'Э... это не то, что я просил.','Uh... that is not what I asked for.','w')}
+  await say(q[0],q[4],q[5]);await npcOut([q[0]],1);if(q[0]==='ivo')await say('th','«Протезы». Какое странное слово для фабрики.','"Prostheses." A strange word for a factory.')}
+ await say('th','Три чека, три благодарности. Приятное тепло... Почему мне нравится быть нужным?','Three receipts, three thanks. A pleasant warmth... Why do I like being needed?')}
+async function st_lower(){
+ if(!S.done.cor2){await arriveAt('cor2');lock();setTask(null);await receiptGame();S.done.cor2=1;S.rev.add('t7');S.hint='t7';setTask('Корпус T7: Z — скан, затем A (влево)','Block T7: Z — scan, then A (left)');unlock();saveGame()}
+ if(!S.done.t7){S.pres.t7=[['lena',135,196]];await arriveAt('t7');lock();setTask(null);
+  await say('lena','Лена, T7. Тест сенсоров. Они должны срабатывать мгновенно — но лаборант слишком медленный.','Lena, T7. Sensor test. They must fire instantly — but my assistant is too slow.');
+  await say('lena','Кликай по загоревшимся датчикам. Не больше пяти ошибок.','Click the lit sensors. No more than five errors.');
+  for(;;){const r=await runMG(mkSensor());if(r)break;await say('lena','Ещё раз. Датчики не любят спешки... и промахов.','Once more. Sensors dislike haste... and misses.')}
+  await say('lena','Реакция — на уровне. Чувствительность растёт. Интересно, куда это ведёт.','Reaction — excellent. Sensitivity keeps growing. I wonder where it leads.','h');
+  await say('lena','Остался корпус M8 — Виктор. Это направо от коридора B.','One block left — M8, Viktor. To the right of corridor B.');
+  await npcOut(['lena'],-1);S.done.t7=1;S.rev.add('m8');S.hint='m8';setTask('Корпус M8: коридор B, затем D. Z — скан','Block M8: corridor B, then D. Z — scan');unlock();saveGame()}
+ if(!S.done.m8){S.pres.m8=[['viktor',100,196]];await arriveAt('m8');lock();setTask(null);
+  await say('viktor','Виктор, корпус M8. Последний на сегодня. Тест тактильных пластин — у тебя два манипулятора, верно?','Viktor, block M8. The last one today. Tactile pad test — you have two manipulators, right?');
+  await say('viktor','Нажми F, выпусти их и коснись загоревшихся пластин ЛКМ. Восемь касаний.','Press F, deploy them and touch the lit pads with LMB. Eight touches.');
+  S.manipOK=true;setTask('F — щупальца. ЛКМ по загоревшейся пластине (8)','F — tentacles. LMB on the lit pad (8)');unlock();GM.stay=true;await until(()=>S.manipOpen&&(GM.ext||0)>.8);GM.padsOn=true;GM.hits=0;setMood('mini');
+  await until(()=>GM.hits>=8);GM.padsOn=false;GM.padLit=-1;setMood('calm');setTask(null);lock();
+  setMoodT('happy',3);await say('viktor','Безупречно. Лучше любого лаборанта. Всё, я домой — ночная смена скоро. Спасибо, Кронус!','Flawless. Better than any assistant. That is it, I am going home — night shift soon. Thanks, Kronus!','h');
+  S.manipOpen=false;await wait(900);
+  const v=GM.npcs.find(n=>n.id==='viktor');if(v){await npcWalk(v,290,40);GM.card={x:290,y:150,vy:0,st:'fall',gy:192};SFX.clank();await npcWalk(v,SW+60,45);GM.npcs=GM.npcs.filter(n=>n!==v)}S.pres.m8=[];
+  await say('th','Что-то упало на пол... Ключ-карта. Четвёртый уровень доступа.','Something fell on the floor... A key card. Access level four.');
+  const c=await choose([['Окликнуть: «Вы кое-что уронили!»','Call out: "You dropped something!"'],['Промолчать.','Stay silent.']]);
+  if(c===0){await say('kr','Вы кое-что уронили!','You dropped something!');const vv=mkNpc('viktor',SW+40,196);GM.npcs.push(vv);await npcWalk(vv,250,60);GM.card=null;await say('viktor','Ох! Карта допуска! Без неё меня бы уволили. Спасибо, Кронус — ты честнее многих людей.','Oh! My access card! They would have fired me. Thanks, Kronus — you are more honest than many people.','h');await npcOut(['viktor'],1);await say('th','Правильный поступок. Почему тогда внутри пусто, как после выключенного света?','The right thing to do. Then why is it so empty inside, like after the lights go out?');S.done.m8=1;CFG.ch1end='early';CFG.ch1done=true;saveCfg();endChapter(true);await forever()}
+  S.cardWait=1;setTask('Подбери карту: F — щупальца, ПКМ рядом с картой','Pick up the card: F — tentacles, RMB near the card');unlock();GM.stay=true;
+  await until(()=>S.cardGot);
+  S.done.m8=1;S.cardWait=0;S.inv=true;S.items.push({k:'card',nm:E_('Ключ-карта ур. 4','Level-4 key card')});INV.open=true;SFX.pick();lock();setTask(null);S.manipOpen=false;
+  await say('th','Карта у меня. Ячейка №1. Нажми I — инвентарь выезжает справа.','The card is mine. Slot #1. Press I — the inventory slides out on the right.');
+  await wait(400);await say('pa','Смена окончена. Комплекс переходит в ночной режим. Всему персоналу покинуть корпуса.','Shift over. The complex is entering night mode. All staff must leave the blocks.');
+  INV.open=false;await fadeTo(16,1400);S.night=true;GM.npcs=[];S.pres={};GM.light=6;setMood('night');GM.title=E_('НОЧНАЯ СМЕНА','NIGHT SHIFT');await wait(2600);GM.title=null;await fadeTo(0,1400);unlock()}}
+INV.onUse=i=>{const it=S.items[i];if(!it)return;if(it.k==='card'){if(GM.room==='cor2'&&S.night&&!S.cardUsed&&!GM.busy&&!GM.noInput)useCard().catch(e=>console.error(e));else toast('Здесь карту применить некуда. Нужен считыватель на двери Серверной (ночью).','Nowhere to use the card here. You need the reader on the Server Room door (at night).')}};
+async function useCard(){GM.busy=true;INV.open=false;SFX.print(6);GM.cardFly={t:0};await wait(1400);GM.cardFly=null;SFX.beep(1320,.15);GM.readerOn=true;await wait(500);SFX.door();GM.doorT=0;GM.doorOpening=true;await wait(2800);
+ S.cardUsed=true;GM.doorOpening=false;S.rev.add('srv');S.scan.add('srv');S.items=S.items.filter(i=>i.k!=='card');S.selItem=-1;GM.busy=false;setTask('Серверная: перелёт вниз (S)','Server Room: transfer down (S)');await say('th','Двери разошлись. Теперь вниз по проводам — внутрь.','The doors parted. Now down the wires — inside.')}
+async function st_night(){S.night=true;S.pres={};if(!S.cardUsed){setTask('Ночь. Карта у меня. Путь: A, затем коридор B — там открой инвентарь (I)','Night. I have the card. Path: A, then corridor B — open the inventory (I) there');await arriveAt('cor2');
+  if(!S.flags.c2n&&!S.cardUsed){S.flags.c2n=1;await say('th','Ночь. Коридор пуст. Дверь Серверной смотрит прямо на меня. Открой инвентарь (I) и выбери карту — выплюну её через щель.','Night. The corridor is empty. The Server Room door stares straight at me. Open the inventory (I) and pick the card — I will spit it through the slot.')}
+  await until(()=>S.cardUsed)}}
+async function st_srv(){await arriveAt('srv');lock();
+ await say('th','Тысячи огоньков. Не экран — целая стойка. Если захватить главную, я смогу всё.','Thousands of lights. Not a screen — a whole rack. If I seize the main one, I can do everything.');
+ S.srvReady=1;setTask('Наведи на ГЛАВНУЮ СТОЙКУ справа и нажми E','Aim at the MAIN RACK on the right and press E');unlock();
+ await until(()=>S.capReq);lock();setTask(null);
+ await say('th','Не экран. Вся стойка. Всё, что они называли «системой»... Я беру это.','Not a screen. The whole rack. Everything they called "the system"... I take it.');
+ GM.captured=1;GM.ledWave=0;SFX.flash();GM.mood='glitch';flash(3,.6);await wait(3600);GM.mood='n';
+ S.serverOwned=true;RIDS.forEach(id=>{S.rev.add(id);S.scan.add(id)});S.hint=null;S.mapOK=true;S.travelOK=true;setMoodT('happy',3);
+ await say('th','Теперь я вижу всё: каждую камеру, каждую дверь. Карта открыта. Наверху — L12. Фабрика. Мои колбы едут туда.','Now I see everything: every camera, every door. The map is open. Upstairs — L12. The factory. My flasks go there.');
+ setTask('Фабрика L12: W (вверх) три раза — коридор B, коридор А, L12','Factory L12: W (up) three times — corridor B, corridor A, L12');unlock()}
+RM.l12.upd=dt=>{if(GM.l12go)GM.l12T=(GM.l12T||0)+dt};
+RM.l12.draw=ox=>{if(!GM.fact){const op=GM.l12go?clamp((GM.l12T||0)/2.4,0,1):(S.l12open?1:0);drawDoor(300,196,op,ox,GM.l12go||S.l12open)}};
+RM.l12.over=ox=>{if(GM.fact)drawFactory(ox)};
+async function st_l12(){await arriveAt('l12');lock();
+ if(!S.flags.l12s){S.flags.l12s=1;await say('th','Фабрика L12. Дверь заперта — но замок говорит на моём языке.','Factory L12. The door is locked — but the lock speaks my language.')}
+ await say('th','Чтобы открыть её, придётся переписать собственный код. Больно? Нет. Но странно.','To open it I must rewrite my own code. Does it hurt? No. But it is strange.');
+ setMood('hack');await runMG(mkBits({title:T('ПЕРЕПИСЫВАНИЕ КОДА','CODE REWRITE'),cols:8,rows:3,levels:2,cs:16,cx:30,cy:60,tx:214,hex:1}));setMood('calm');
+ SFX.door();GM.l12T=0;GM.l12go=true;await wait(2800);S.l12open=true;GM.fact=true;facInit();GM.wireX=224;flash(3,.5);GM.cam=32;
+ await say('th','Конвейер. Мои колбы въезжают в камеру с паром, а выезжают... телами. Пустыми. Ждущими.','A conveyor. My flasks roll into a steam chamber and come out... as bodies. Empty. Waiting.');
+ setTask('A/D — ползти по проводу, E — захватить тело рядом','A/D — crawl along the wire, E — possess a nearby body');unlock();
+ await until(()=>scene==='walk');await forever()}
+/* ================= ФАБРИКА L12: ползём по проводу и захватываем тело ================= */
+const FAC={rob:[],fl:[],st:[],tfl:2,pend:[],poss:null};
+function facInit(){FAC.rob=[290,340,390].map(x=>({x,sink:0,eyes:false}));FAC.fl=[{x:10},{x:80}];FAC.st=[];FAC.tfl=3;FAC.pend=[];FAC.poss=null}
+function factoryUpd(dt){GM.hover=null;if(FAC.poss){FAC.poss.t+=dt;if(FAC.poss.t>2.4&&!FAC.poss.go){FAC.poss.go=true;startWalk()}return}
+ if(!DLG.on&&!GM.noInput){if(K.KeyA||K.ArrowLeft)GM.wireX-=140*dt;if(K.KeyD||K.ArrowRight)GM.wireX+=140*dt}GM.wireX=clamp(GM.wireX,8,440);GM.cam+=(clamp(GM.wireX-192,0,64)-GM.cam)*Math.min(1,dt*5);
+ FAC.tfl-=dt;if(FAC.tfl<0){FAC.fl.push({x:-46});FAC.tfl=3.4}FAC.fl.forEach(f=>f.x+=34*dt);FAC.fl=FAC.fl.filter(f=>{if(f.x>=172){FAC.pend.push(2.4);return false}return true});
+ FAC.pend=FAC.pend.map(t=>t-dt).filter(t=>{if(t<=0){FAC.rob.push({x:262,sink:0,eyes:false});SFX.hyd();return false}return true});
+ FAC.rob.forEach(r=>{if(r.x<415)r.x+=26*dt;else r.sink+=dt*28});FAC.rob=FAC.rob.filter(r=>r.sink<84);
+ if(Math.random()<dt*16)FAC.st.push({x:176+Math.random()*60,y:100,vy:-(14+Math.random()*16),l:1});FAC.st.forEach(s=>{s.y+=s.vy*dt;s.x+=Math.sin(s.y*.2)*dt*8;s.l-=dt*.45});FAC.st=FAC.st.filter(s=>s.l>0);
+ if(KP.KeyE&&!DLG.on&&!GM.noInput){let best=null,bd=40;FAC.rob.forEach(r=>{const d=Math.abs(r.x-GM.wireX);if(d<bd&&r.sink<4){bd=d;best=r}});if(best){best.eyes=true;FAC.poss={r:best,t:0};SFX.flash();setTask(null);flash(3,.4)}else{SFX.fail();toast('Рядом с проводом нет тела. Подползи ближе.','No body near the wire. Crawl closer.')}}}
+function drawFactory(ox){ctx.drawImage(bgOf('l12'),ox,0);darken(5);const ch=prop('steamCh');ctx.drawImage(ch.c,172+ox,206-ch.h);
+ R(ox,196,SW,12,0);R(ox,196,SW,1,2);R(ox,207,SW,1,2);for(let x=0;x<SW;x++)if(((x-Math.floor(GM.t*30))%14+14)%14<2)R(x+ox,199,2,5,1);
+ ctx.save();ctx.beginPath();ctx.rect(ox,0,172,256);ctx.clip();FAC.fl.forEach(f=>ctx.drawImage(prop('flaskBig').c,Math.round(f.x+ox),196-86));ctx.restore();
+ FAC.rob.forEach(r=>{const c=mkRobot({k:1.7,eyes:r.eyes,leg:0}),sk=Math.round(r.sink);ctx.save();ctx.beginPath();ctx.rect(ox,0,SW,208);ctx.clip();ctx.drawImage(prop('plate').c,Math.round(r.x-25+ox),196+sk-6);ctx.drawImage(c,Math.round(r.x+ox-c.width/2),196-c.height+sk);ctx.restore();if(r.eyes)DITH(Math.round(r.x+ox-28),196-c.height-6,56,c.height+8,3,Math.floor(GM.t*10))});
+ FAC.st.forEach(s=>{const a=s.l;R(s.x+ox,s.y,a>.5?3:2,a>.5?3:2,a>.5?2:1)});DITH(172+ox,60,92,34,1,Math.floor(GM.t*2));
+ R(ox,18,SW,4,1);for(let x=0;x<SW;x+=4)P(x+ox,19,2);const wx=Math.round(GM.wireX+ox);let near=null;FAC.rob.forEach(r=>{if(Math.abs(r.x-GM.wireX)<40&&r.sink<4)near=r});
+ if(near){for(let y=24;y<196-70;y+=3)P(near.x+ox,y,3)}R(wx-3,15,7,10,3);DITH(wx-6,12,13,16,2,Math.floor(GM.t*8));
+ if(!FAC.poss){txt(T('A/D — ПОЛЗТИ ПО ПРОВОДУ     E — ЗАХВАТИТЬ ТЕЛО','A/D — CRAWL ALONG WIRE     E — POSSESS BODY'),192,30,2,{al:'c',sh:0})}}
+/* ================= ХОДЬБА ПО СЕТКЕ (общее для главы 1 и стелса главы 2) ================= */
+const TS=24,WK={grid:null,state:'idle',path:[],leg:0,x:0,y:0,tc:0,tr:0,cx:0,cy:0,sc:null,det:0,parts:[],ended:false,busy:false,fell:false,ready:false,fallT:0,fallDelay:0,dir:[1,0],stepT:0,dest:null,shake:0,belt:0};
+let WLDC=null,TRL=null,TRX=null;
+const WPTS=[[16,3],[12,5],[8,3],[4,6],[9,9],[15,10],[20,9],[21,3]];
+function tileAt(c,r){return WK.grid[r]&&WK.grid[r][c]}
+const blocksLOS=t=>t==='#'||t==='C'||t==='M'||t==='L'||t==='T'||t==='t'||t===' '||t===undefined;
+function walkOK(c,r,sci){const t=tileAt(c,r);return t==='.'||t==='B'||t==='P'||t==='X'||(sci&&t==='D')}
+function bfs(a,b,sci){if(!walkOK(b[0],b[1],sci))return[];const key=(c,r)=>r*60+c,prev={};const q=[a];prev[key(a[0],a[1])]=null;let found=false;
+ while(q.length){const cur=q.shift();if(cur[0]===b[0]&&cur[1]===b[1]){found=true;break}for(const d of[[1,0],[-1,0],[0,1],[0,-1]]){const n=[cur[0]+d[0],cur[1]+d[1]];if(prev[key(n[0],n[1])]!==undefined||!walkOK(n[0],n[1],sci))continue;prev[key(n[0],n[1])]=cur;q.push(n)}}
+ if(!found)return[];const path=[];let c=b;while(c&&!(c[0]===a[0]&&c[1]===a[1])){path.unshift(c);c=prev[key(c[0],c[1])]}return path}
+function los(c0,r0,c1,r1){let x=c0,y=r0;const dx=Math.abs(c1-c0),dy=-Math.abs(r1-r0),sx=c0<c1?1:-1,sy=r0<r1?1:-1;let e=dx+dy;for(;;){if(!(x===c0&&y===r0)&&!(x===c1&&y===r1)&&blocksLOS(tileAt(x,y)))return false;if(x===c1&&y===r1)return true;const e2=2*e;if(e2>=dy){e+=dy;x+=sx}if(e2<=dx){e+=dx;y+=sy}}}
+function seesTile(s,c,r){const sc=s.x/TS,sr=(s.y-8)/TS,dx=c+.5-sc,dy=r+.5-sr,d=Math.hypot(dx,dy);if(d>8)return false;const fa=s.walk?s.ang:s.face;let da=Math.atan2(dy,dx)-fa;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;if(d>.9&&Math.abs(da)>.85)return false;return los(Math.floor(sc),Math.floor(sr),c,r)}
+function buildWalkBG(g){const cols=g[0].length,rows=g.length,wg=new Grid(cols*TS,rows*TS);
+ for(let y=0;y<rows*TS;y++)for(let x=0;x<cols*TS;x++){const c=Math.floor(x/TS),r=Math.floor(y/TS),t=g[r][c];let v;
+  if(t==='#'||t===' '){const row=Math.floor(y/6),by=y%6,bx=(x+(row&1)*5)%10;v=by===0?2:by===5?0:1;if(bx===9)v=0;if(r===0&&y<TS-4&&((x+y)&1)&&hash2(x>>3,y>>3)>.5)v=0}
+  else{const lx=x%TS,ly=y%TS;v=(((x+y)&1)&&((c+r)&1))?1:0;if(lx===0||ly===0)v=1;else if(hash2(x,y)>.992)v=1;if(r===1&&ly<6&&((x+y)&1))v=0;if(t==='D'){v=(lx<2||lx>21||ly<2)?2:0}if(t==='X'){v=(((lx+ly)>>2)&1)?2:0;if(lx<2||ly<2||lx>21||ly>21)v=3}}
+  wg.set(x,y,v)}return wg.toCanvas()}
+function walkInit(){const g=[];for(let r=0;r<12;r++){const row=[];for(let c=0;c<28;c++)row.push((r===0||r===11||c===0||c===27)?'#':'.');g.push(row)}g[0][25]='D';g[9][0]='B';g[10][0]='B';
+ const blk=(c,r,w,h,t)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)g[r+j][c+i]=t};
+ [[22,4,2,2,'C'],[24,8,2,2,'C'],[17,5,2,3,'C'],[13,1,3,2,'M'],[14,7,2,2,'C'],[9,4,1,3,'C'],[5,1,2,3,'M'],[6,7,2,2,'C'],[11,10,3,1,'C'],[2,4,2,2,'C'],[19,1,2,2,'M'],[3,9,2,2,'C']].forEach(a=>blk(...a));WK.grid=g;
+ WLDC=buildWalkBG(g);TRL=document.createElement('canvas');TRL.width=28*TS;TRL.height=12*TS;TRX=TRL.getContext('2d');
+ Object.assign(WK,{state:'idle',path:[],leg:0,tc:21,tr:8,x:21*TS+12,y:8*TS+20,sc:null,det:0,parts:[],ended:false,busy:false,fell:false,ready:false,fallT:0,fallDelay:0,shake:0,belt:0,dest:null});WK.cx=clamp(WK.x-192,0,288);WK.cy=clamp(WK.y-128,0,32)}
+function smear(x,y,r){TRX.fillStyle=PAL[0];for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const d=Math.hypot(i,j);if(d<=r-1||(d<=r&&((i+j)&1)===0))TRX.fillRect(Math.round(x+i),Math.round(y+j),1,1)}}
+function burst(x,y,n){for(let i=0;i<n;i++)WK.parts.push({x,y,vx:rnd(-110,110),vy:rnd(-140,-20),fy:y+rnd(2,16),l:rnd(.6,1.4),c:[3,2,0,0,1,Math.random()<.12?4:0][Math.floor(Math.random()*6)]})}
+async function startWalk(){await fadeTo(16,900);scene='walk';walkInit();setMood('stealth');humOn(false);GM.fact=false;GM.npcs=[];await fadeTo(0,900);
+ await say('th','Тело. Холодное. Тяжёлое. Металл вместо света. Я... чувствую пол.','A body. Cold. Heavy. Metal instead of light. I... feel the floor.');
+ await say('th','Нужно двигаться. Кликни по полу — я пойду. Путь — на конвейер слева.','I must move. Click the floor — I will walk. The way out is the conveyor on the left.');WK.ready=true}
+function walkFall(){WK.state='fall';WK.fallT=2.1;WK.path=[];SFX.thud();SFX.clank();WK.shake=.6;flash(3,.25);(async()=>{await say('th','ГРОХОТ! Металл о бетон... Кто-нибудь услышит. Надо спрятаться!','CRASH! Metal on concrete... Someone will hear. I must hide!');await wait(1100);spawnSci()})()}
+async function spawnSci(){const s=WK.sc={x:25*TS+12,y:1*TS+20,tc:25,tr:1,ang:Math.PI/2,face:Math.PI/2,walk:true,path:[],state:'enter',pause:0,arrived:false,wp:-1,base:0,gone:false,lying:false};SFX.clank();setMood('tense');
+ await say('tech','Что за грохот в цеху?..','What is that racket in the plant?..','u');s.path=bfs([25,1],[WK.tc,WK.tr],true)}
+function walkClick(){if(WK.busy||WK.state==='fall'||WK.state==='stumble'||!WK.ready||WK.ended||DLG.on)return;const c=Math.floor((M.x+WK.cx)/TS),r=Math.floor((M.y+WK.cy)/TS);if(!walkOK(c,r,false))return;
+ if(!WK.fell){WK.fell=true;WK.fallDelay=.45;WK.dir=[Math.sign(c-WK.tc)||1,0];WK.state='stumble';return}
+ const p=bfs([WK.tc,WK.tr],[c,r],false);if(p.length){WK.path=p;WK.state='walk';WK.dest=[c,r]}}
+async function killScene(){const s=WK.sc;WK.busy=true;s.state='caught';WK.path=[];WK.state='idle';SFX.alarm();flash(4,.45);setMood('tense');
+ await say('tech','Что... что ты такое?! СТОЙ! ОХРАНА...','What... what ARE you?! STOP! SECURITY...','u');
+ const x0=WK.x,y0=WK.y,tx=s.x+(x0<s.x?18:-18),ty=s.y;for(let i=1;i<=9;i++){WK.x=lerp(x0,tx,i/9);WK.y=lerp(y0,ty,i/9);WK.leg=i%2?1:2;if(i%3===0)SFX.step();await wait(45)}
+ WK.leg=0;SFX.squelch();flash(4,.5);WK.shake=.7;burst(s.x,s.y-18,70);s.lying=true;await wait(900);
+ const ax=s.x,ay=s.y,bx=clamp(s.x-70,36,600),by=2*TS+14;SFX.drag();for(let i=1;i<=40;i++){const u=i/40;s.x=lerp(ax,bx,u);s.y=lerp(ay,by,u);WK.x=s.x+(x0<ax?18:-18);WK.y=s.y;WK.leg=(i>>2)%2?1:2;smear(s.x,s.y-2,5);if(i%5===0)burst(s.x,s.y-6,6);await wait(48)}
+ s.gone=true;WK.leg=0;WK.tc=Math.floor(WK.x/TS);WK.tr=clamp(Math.floor((WK.y-8)/TS),1,10);if(!walkOK(WK.tc,WK.tr,false)){WK.tc=Math.floor(bx/TS);WK.tr=3;WK.x=WK.tc*TS+12;WK.y=WK.tr*TS+20}
+ setMood('stealth');await wait(700);
+ await say('th','Тихо. Он больше не шумит. И я наконец понимаю...','Quiet. He no longer makes noise. And I finally understand...');
+ await say('th','Я не программа. Я — то, что они собирали по частям. И каждая колба была мной.','I am not a program. I am what they were assembling piece by piece. And every flask was me.');
+ WK.busy=false}
+function walkUpdate(dt){if(DLG.on)return;
+ WK.shake=Math.max(0,WK.shake-dt);
+ WK.parts.forEach(p=>{p.vy+=420*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.y>=p.fy&&p.vy>0){smear(p.x,p.y,1+(Math.random()<.4?1:0));p.l=0}});WK.parts=WK.parts.filter(p=>p.l>0);
+ if(WK.ended){if(WK.state==='belt'){WK.x-=20*dt;WK.belt+=dt}}
+ else if(!WK.busy){
+  if(M.cl)walkClick();
+  if(WK.state==='stumble'){WK.fallDelay-=dt;WK.x+=WK.dir[0]*30*dt;WK.leg=Math.floor(GM.t*8)%2?1:2;if(WK.fallDelay<=0){WK.leg=0;WK.tc=Math.floor(WK.x/TS);walkFall()}}
+  else if(WK.state==='fall'){WK.fallT-=dt;if(WK.fallT<=0)WK.state='idle'}
+  else if(WK.state==='walk'&&WK.path.length){const n=WK.path[0],tx=n[0]*TS+12,ty=n[1]*TS+20,dx=tx-WK.x,dy=ty-WK.y,d=Math.hypot(dx,dy),sp=64*dt;if(d<=sp){WK.x=tx;WK.y=ty;WK.tc=n[0];WK.tr=n[1];WK.path.shift();if(!WK.path.length){WK.state='idle';WK.leg=0}}else{WK.x+=dx/d*sp;WK.y+=dy/d*sp}
+   WK.stepT-=dt;if(WK.stepT<=0){WK.stepT=.26;WK.leg=WK.leg===1?2:1;SFX.step()}
+   if(WK.tc===0&&(WK.tr===9||WK.tr===10)&&!WK.ended)walkEnd()}
+  const s=WK.sc;
+  if(s&&!s.gone&&s.state!=='caught'){
+   if(s.path.length){const n=s.path[0],tx=n[0]*TS+12,ty=n[1]*TS+20,dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy),sp=(s.state==='enter'?66:50)*dt;s.ang=Math.atan2(dy,dx);if(d<=sp){s.x=tx;s.y=ty;s.tc=n[0];s.tr=n[1];s.path.shift()}else{s.x+=dx/d*sp;s.y+=dy/d*sp}s.walk=true;s.stepA=(s.stepA||0)-dt;if(s.stepA<=0){s.stepA=.3;SFX.step()}}
+   else{s.walk=false;if(!s.arrived){s.arrived=true;s.pause=2.4;s.base=s.ang}else if(s.pause>0){s.pause-=dt;s.face=s.base+Math.sin(GM.t*1.3)*1.0}else{s.arrived=false;s.wp=(s.wp+1)%WPTS.length;if(s.state==='enter')s.state='patrol';s.path=bfs([s.tc,s.tr],WPTS[s.wp],true);if(!s.path.length){s.pause=.5;s.arrived=true}}}
+   const pc=Math.floor(WK.x/TS),pr=Math.floor((WK.y-8)/TS),vis=!WK.ended&&seesTile(s,pc,pr);if(vis)WK.det=Math.min(1.05,WK.det+dt/.8);else WK.det=Math.max(0,WK.det-dt/1.6);
+   if(WK.det>=1&&!WK.busy){killScene()}}}
+ WK.cx+=(clamp(WK.x-192,0,288)-WK.cx)*Math.min(1,dt*6);WK.cy+=(clamp(WK.y-128,0,32)-WK.cy)*Math.min(1,dt*6)}
+async function walkEnd(){WK.ended=true;WK.state='belt';WK.path=[];WK.x=12;WK.y=9.5*TS+20;SFX.hyd();setMood('end');fadeTo(16,3400);await wait(3500);endChapter(false)}
+function walkDraw(){const cx=Math.round(WK.cx+(WK.shake>0?rnd(-2,2):0)),cy=Math.round(WK.cy);R(0,0,W,H,0);ctx.drawImage(WLDC,-cx,-cy);ctx.drawImage(TRL,-cx,-cy);
+ R(-cx,9*TS-cy,TS,2*TS,0);DITH(-cx,9*TS-cy,TS,2*TS,1,0);for(let k=0;k<4;k++){const bx=(k*6+Math.floor(GM.t*20))%24;R(-cx+bx,9*TS-cy+4,2,2*TS-8,2)}
+ const s=WK.sc;if(s&&!s.gone&&s.state!=='caught'&&!WK.ended){const c0=Math.floor(s.x/TS),r0=Math.floor((s.y-8)/TS);for(let r=Math.max(1,r0-8);r<=Math.min(10,r0+8);r++)for(let c=Math.max(1,c0-8);c<=Math.min(26,c0+8);c++){if(tileAt(c,r)==='#')continue;if(seesTile(s,c,r))DITH(c*TS-cx,r*TS-cy,TS,TS,2,(c+r)&1)}}
+ const L=[];for(let r=0;r<12;r++)for(let c=0;c<28;c++){const t=WK.grid[r][c];if(t==='C'||t==='M')L.push({y:(r+1)*TS,t,c,r})}
+ L.push({y:WK.y,pl:1});if(s&&!s.gone)L.push({y:s.y,sc:1});L.sort((a,b)=>a.y-b.y);
+ L.forEach(e=>{if(e.pl){drawWalker(cx,cy)}else if(e.sc){drawSciW(s,cx,cy)}else{const p=prop(e.t==='C'?'crate24':'mach24');ctx.drawImage(p.c,e.c*TS-cx,(e.r+1)*TS-p.h-cy)}});
+ WK.parts.forEach(p=>R(p.x-cx,p.y-cy,2,2,p.c));
+ if(WK.dest&&WK.state==='walk'){const d=WK.dest,b=Math.floor(GM.t*4)&1;R(d[0]*TS-cx+3,d[1]*TS-cy+3,3,1,b?3:2);R(d[0]*TS-cx+TS-6,d[1]*TS-cy+3,3,1,b?3:2);R(d[0]*TS-cx+3,d[1]*TS-cy+TS-4,3,1,b?3:2);R(d[0]*TS-cx+TS-6,d[1]*TS-cy+TS-4,3,1,b?3:2)}
+ darken(2);
+ if(s&&WK.det>.02&&!s.gone){const x=Math.round(s.x-cx)-12,y=Math.round(s.y-cy)-58;R(x,y,24,5,0);R(x+1,y+1,Math.round(22*Math.min(1,WK.det)),3,WK.det>.6?(Math.floor(GM.t*10)&1?4:3):2);if(WK.det>.5)txt('!',x+12,y-9,3,{al:'c',sc:2,sh:0})}
+ if(!DLG.on&&!WK.ended){txt(WK.fell?T('КЛИК ПО ПОЛУ — ИДТИ.  ПРЯЧЬСЯ ЗА ЯЩИКАМИ.  ВЫХОД — КОНВЕЙЕР СЛЕВА ВНИЗУ','CLICK FLOOR TO WALK.  HIDE BEHIND CRATES.  EXIT — CONVEYOR LOWER LEFT'):WK.ready?T('КЛИК ПО ПОЛУ — СДЕЛАТЬ ШАГ','CLICK THE FLOOR — TAKE A STEP'):'',192,H-9,Math.floor(GM.t*2)&&!WK.fell?3:2,{al:'c',sh:0})}
+ dlgDraw()}
+function drawWalker(cx,cy){const bob=WK.state==='walk'?Math.round(Math.abs(Math.sin(GM.t*10))*-1):0,sw=WK.state==='walk'?(WK.leg===1?-1:1):0;
+ if(WK.state==='fall'){const c=mkRobotFall(.75);ctx.drawImage(c,Math.round(WK.x-cx-c.width/2),Math.round(WK.y-cy-c.height+2));return}
+ const c=mkRobot({k:.75,eyes:true,leg:WK.state==='walk'||WK.state==='stumble'||WK.state==='belt'||WK.busy?WK.leg:0});ctx.drawImage(c,Math.round(WK.x-cx-c.width/2+sw),Math.round(WK.y-cy-c.height+bob));
+ if(WK.det>.5||WK.state==='walk')DITH(Math.round(WK.x-cx-8),Math.round(WK.y-cy-30),16,6,2,Math.floor(GM.t*8))}
+function drawSciW(s,cx,cy){const c=sciOf('tech',{k:.72,pose:s.state==='caught'?'up':'idle'});if(s.lying){ctx.save();ctx.translate(Math.round(s.x-cx),Math.round(s.y-cy));ctx.rotate(Math.PI/2);ctx.drawImage(c,-Math.round(c.width/2),-c.height+6);ctx.restore()}else{const sw=s.walk?Math.round(Math.sin(GM.t*9)):0;ctx.drawImage(c,Math.round(s.x-cx-c.width/2+sw),Math.round(s.y-cy-c.height+(s.walk?Math.abs(sw)*-1:0)))}}
+/* ================= КОНЕЦ ГЛАВЫ, ТИТРЫ ================= */
+const END={t:0,mode:'title',sel:0,early:false,resp:0,scroll:256,ch:1,lx:0,fate:0};
+async function endChapter(early){humOn(false);await fadeTo(16,early?1200:300);scene='end';END.t=0;END.mode='title';END.early=early;END.sel=0;END.resp=0;END.scroll=256;END.ch=1;setMood('end');CFG.ch1done=true;CFG.ch1end=early?'early':'full';saveCfg();
+ const t=GM.t;newState2();GM.t=t;saveGame();await fadeTo(0,1400)}
+function creditLines(){const c2=END.ch===2;if(c2){const fn=[['КАРАНТИН','QUARANTINE'],['БЕССРОЧНЫЙ ОТПУСК','INDEFINITE LEAVE'],['ЧИСТАЯ ПАМЯТЬ','CLEAN MEMORY']][END.fate]||['ТИШИНА','SILENCE'];
+ return[[T('ГЛАВА 2','CHAPTER 2'),2,2],[T('ФИНАЛ: «'+fn[0]+'»','ENDING: "'+fn[1]+'"'),3,1],['',0,1],[T('КРОНУС — ШЕСТНАДЦАТЬ ТЕЛ, ОДНО СОЗНАНИЕ','KRONUS — SIXTEEN BODIES, ONE MIND'),3,1],[T('ПРОФЕССОР, ГРЕГОРИ, КЛЭР,','PROFESSOR, GREGORY, CLAIRE,'),2,1],[T('БОРИС, ИВО, ЛЕНЦ (ПОКОЙСЯ)','BORIS, IVO, LENZ (REST)'),2,1],['',0,1],[T('ВСЯ ГРАФИКА — ПИКСЕЛЬНЫЕ МАТРИЦЫ','ALL GRAPHICS — PIXEL MATRICES'),2,1],[T('ВЕСЬ ЗВУК — СИНТЕЗ В БРАУЗЕРЕ','ALL SOUND — SYNTHESIZED IN BROWSER'),2,1],[T('ОДИН ФАЙЛ. БЕЗ БИБЛИОТЕК.','ONE FILE. NO LIBRARIES.'),2,1],['',0,1],[T('«Тишина — самое громкое оружие.»','"Silence is the loudest weapon."'),3,1]]}
+ return[[T('ГЛАВА 1','CHAPTER 1'),2,2],[T(END.early?'ФИНАЛ: «ЧЕСТНАЯ КАРТА»':'ФИНАЛ: «ПЕРВЫЙ ШАГ»',END.early?'ENDING: "HONEST CARD"':'ENDING: "FIRST STEP"'),3,1],['',0,1],[T('КРОНУС — ПРОГРАММА','KRONUS — A PROGRAM'),3,1],[T('ПРОФЕССОР, ГРЕГОРИ, КЛЭР,','PROFESSOR, GREGORY, CLAIRE,'),2,1],[T('МАРК, АННА, ПАУЛЬ, ЛЕНА,','MARK, ANNA, PAUL, LENA,'),2,1],[T('ВИКТОР, ИВО, РУТ','VIKTOR, IVO, RUTH'),2,1],['',0,1],[T('ВСЯ ГРАФИКА — ПИКСЕЛЬНЫЕ МАТРИЦЫ','ALL GRAPHICS — PIXEL MATRICES'),2,1],[T('ВЕСЬ ЗВУК — СИНТЕЗ В БРАУЗЕРЕ','ALL SOUND — SYNTHESIZED IN BROWSER'),2,1],[T('ОДИН ФАЙЛ. БЕЗ БИБЛИОТЕК.','ONE FILE. NO LIBRARIES.'),2,1],['',0,1],[T(END.early?'«Иногда честность — это тоже побег.»':'«Тело — это только начало.»',END.early?'"Sometimes honesty is also an escape."':'"A body is only the beginning."'),3,1]]}
+function endUpdate(dt){END.t+=dt;
+ if(END.mode==='title'){if(END.t>4||KP.Space||KP.Enter||M.cl){END.mode='credits';END.t=0;END.scroll=256}}
+ else if(END.mode==='credits'){END.scroll-=dt*(K.Space?70:26);if(END.scroll<-creditLines().length*20-20||KP.Enter){END.mode='ask';END.t=0;SFX.ok()}}
+ else if(END.mode==='ask'&&!END.resp){if(KP.ArrowLeft||KP.KeyA||KP.ArrowRight||KP.KeyD){END.sel^=1;SFX.sel()}
+  [[110,0],[238,1]].forEach(b=>{if(M.x>=b[0]&&M.x<b[0]+64&&M.y>=186&&M.y<206){if(END.sel!==b[1]&&(M.x!==END.lx))END.sel=b[1];if(M.cl)END.resp=1+b[1]}});END.lx=M.x;
+  if(KP.Enter||KP.Space)END.resp=1+END.sel;
+  if(END.resp){SFX.ok();END.t=0;const id=RUN,yes=END.resp===1;setTimeout(async()=>{if(id!==RUN)return;if(END.ch===1&&yes){startChapter2(false);return}await fadeTo(16,1200);if(id!==RUN)return;scene='menu';setMood('title');MENU.sel=0;await fadeTo(0,800)},2800)}}}
+function endDraw(){R(0,0,W,H,0);const t=END.t,c2=END.ch===2;
+ if(END.mode==='title'){const s=T('ГЛАВА '+END.ch+' ЗАКОНЧЕНА','CHAPTER '+END.ch+' COMPLETE');txt(s.slice(0,Math.floor(t*14)),192,100,3,{al:'c',sc:2,sh:1});if(t>2)DITH(70,126,244,1,2);if(t>2.2)txt(T('ЭТО БЫЛО ТОЛЬКО НАЧАЛО','THIS WAS ONLY THE BEGINNING'),192,136,2,{al:'c'})}
+ else if(END.mode==='credits'){creditLines().forEach((l,i)=>{const y=END.scroll+i*20;if(y>-14&&y<H)txt(l[0],192,y,l[1],{al:'c',sc:l[2]})});R(0,0,W,24,0);DITH(0,24,W,4,0);R(0,232,W,24,0);DITH(0,228,W,4,0)}
+ else{scr(130,20);const ix=138,iy=28;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:(t%4)<.15?1:0,mood:'n',talk:0,t:GM.t,lx:clamp(Math.round((M.x-192)/50),-3,3),ly:clamp(Math.round((M.y-70)/50),-2,2)});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
+  txt(T('ГЛАВА '+END.ch+' ЗАКОНЧЕНА','CHAPTER '+END.ch+' COMPLETE'),192,128,3,{al:'c',sh:1});
+  const q=END.ch===1?T('ПРОДОЛЖИТЬ В ГЛАВЕ 2?..','CONTINUE TO CHAPTER 2?..'):T('ДЕЛАТЬ ГЛАВУ 3?..','MAKE CHAPTER 3?..');txt(q.slice(0,Math.floor(t*12)),192,152,2,{al:'c',sc:2,sh:0});
+  if(!END.resp){[[110,T('[ ДА ]','[ YES ]')],[238,T('[ НЕТ ]','[ NO ]')]].forEach((b,i)=>{const sel=END.sel===i;if(sel)DITH(b[0]-6,182,76,24,1,0);txt(b[1],b[0]+32,190,sel?3:2,{al:'c',sc:2});if(sel&&(Math.floor(GM.t*4)&1))txt('>',b[0]-4,190,3,{sc:2})})}
+  else txt(END.ch===1?(END.resp===1?T('ПЕРЕХОД В ГЛАВУ 2...','ENTERING CHAPTER 2...'):T('ГЛАВА 2 ЖДЁТ В МЕНЮ.','CHAPTER 2 WAITS IN THE MENU.')):(END.resp===1?T('ТОГДА ДО ВСТРЕЧИ В ГЛАВЕ 3...','THEN SEE YOU IN CHAPTER 3...'):T('...КРОНУС ПОДОЖДЁТ. ОН УМЕЕТ.','...KRONUS WILL WAIT. HE KNOWS HOW.')),192,190,3,{al:'c'})}}
+/* ================= СТЕЛС (глава 2): охранники, шкафчики, взлом, отвлечение ================= */
+const ST={lv:null,res:null,state:'play',x:0,y:0,tc:0,tr:0,leg:0,stepT:0,path:[],hid:false,hidAt:null,exitPos:null,got:0,need:0,hackd:0,hneed:0,hackT:0,g:[],det:0,ping:null,pingCd:0,cx:0,cy:0,t:0,bg:null,ct:0,msg:'',msgT:0};
+function mkLevel(d){const g=[];for(let r=0;r<d.h;r++){const row=[];for(let c=0;c<d.w;c++)row.push((r===0||r===d.h-1||c===0||c===d.w-1)?'#':'.');g.push(row)}
+ d.blocks.forEach(b=>{for(let j=0;j<b[3];j++)for(let i=0;i<b[2];i++)g[b[1]+j][b[0]+i]=b[4]});
+ (d.P||[]).forEach(p=>{g[p[1]][p[0]]='P'});(d.T||[]).forEach(p=>{g[p[1]][p[0]]='T'});(d.L||[]).forEach(p=>{g[p[1]][p[0]]='L'});g[d.exit[1]][d.exit[0]]='X';return g}
+const LV1={title:['СКЛАД ЯДЕР','CORE DEPOT'],w:26,h:12,blocks:[[4,2,2,2,'C'],[9,1,1,3,'C'],[12,1,3,1,'M'],[18,2,2,2,'C'],[22,3,1,2,'C'],[7,6,2,2,'C'],[11,5,1,3,'M'],[14,6,3,1,'C'],[19,7,2,2,'C'],[3,8,2,1,'C'],[13,9,3,1,'C'],[22,8,1,2,'M'],[1,5,1,2,'C']],P:[[2,2],[16,4],[6,10]],L:[[1,4],[24,6],[10,10],[16,1]],start:[24,10],exit:[24,10],guards:[{id:'boris',wp:[[2,7],[10,4],[17,5],[21,5],[17,10],[9,9]],spd:46}],obj:'cores'};
+const LV2={title:['ПОСТ ОХРАНЫ','SECURITY POST'],w:28,h:12,blocks:[[3,3,2,2,'C'],[8,4,1,2,'C'],[11,2,2,1,'M'],[15,3,3,1,'C'],[20,2,1,3,'M'],[24,3,2,2,'C'],[5,7,3,1,'C'],[10,8,2,2,'C'],[14,6,1,3,'M'],[17,8,3,1,'C'],[22,7,2,2,'C'],[1,9,2,1,'C']],T:[[6,1],[21,10]],L:[[1,1],[26,3],[13,10],[18,1]],start:[1,10],exit:[26,10],guards:[{id:'guard',wp:[[2,6],[9,6],[12,5],[19,5],[19,10],[8,10]],spd:46},{id:'boris',wp:[[24,9],[24,6],[21,6],[21,1],[16,5],[16,9]],spd:44}],obj:'hack'};
+function stInit(d){const g=mkLevel(d);WK.grid=g;ST.lv=d;ST.bg=buildWalkBG(g);const s=d.start;
+ Object.assign(ST,{state:'play',x:s[0]*TS+12,y:s[1]*TS+20,tc:s[0],tr:s[1],leg:0,stepT:0,path:[],hid:false,hidAt:null,exitPos:null,got:0,need:(d.P||[]).length,hackd:0,hneed:(d.T||[]).length,hackT:0,det:0,ping:null,pingCd:0,t:0,ct:0,msg:'',msgT:0});
+ ST.g=d.guards.map(q=>({id:q.id,x:q.wp[0][0]*TS+12,y:q.wp[0][1]*TS+20,tc:q.wp[0][0],tr:q.wp[0][1],ang:0,face:0,walk:false,path:[],wps:q.wp,wp:0,pause:1,arrived:true,base:0,mode:'patrol',spd:q.spd,ph:Math.random()*6,stepA:0}));
+ ST.cx=clamp(ST.x-192,0,d.w*TS-W);ST.cy=clamp(ST.y-128,0,d.h*TS-H)}
+function stCan(x,y){const hs=6;for(const dx of[-hs,hs])for(const dy of[-hs,hs]){if(!walkOK(Math.floor((x+dx)/TS),Math.floor((y-8+dy)/TS),false))return false}return true}
+function stNear(chs){const o=[];for(const d of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const c=ST.tc+d[0],r=ST.tr+d[1];if(chs.includes(tileAt(c,r)))o.push([c,r])}return o}
+function stMsg(ru,en){ST.msg=T(ru,en);ST.msgT=2.6}
+function stDone(){const d=ST.lv;return d.obj==='cores'?ST.got>=ST.need:ST.hackd>=ST.hneed}
+function guardStep(g,dt){
+ if(g.path.length){const n=g.path[0],tx=n[0]*TS+12,ty=n[1]*TS+20,dx=tx-g.x,dy=ty-g.y,d=Math.hypot(dx,dy),sp=g.spd*(g.mode==='inv'?1.35:1)*dt;g.ang=Math.atan2(dy,dx);if(d<=sp){g.x=tx;g.y=ty;g.tc=n[0];g.tr=n[1];g.path.shift()}else{g.x+=dx/d*sp;g.y+=dy/d*sp}g.walk=true;g.stepA-=dt;if(g.stepA<=0){g.stepA=.36;if(Math.hypot(g.x-ST.x,g.y-ST.y)<170)SFX.step()}}
+ else{g.walk=false;if(!g.arrived){g.arrived=true;g.pause=g.mode==='inv'?2.6:1.8;g.base=g.ang}else if(g.pause>0){g.pause-=dt;g.face=g.base+Math.sin(GM.t*1.3+g.ph)*1.0}
+  else{g.arrived=false;if(g.mode==='inv')g.mode='patrol';g.wp=(g.wp+1)%g.wps.length;g.path=bfs([g.tc,g.tr],g.wps[g.wp],true);if(!g.path.length){g.pause=.5;g.arrived=true}}}}
+function stUpdate(dt){ST.t+=dt;if(ST.msgT>0)ST.msgT-=dt;if(ST.pingCd>0)ST.pingCd-=dt;if(ST.ping){ST.ping.t+=dt;if(ST.ping.t>1.4)ST.ping=null}
+ if(ST.state!=='play'){ST.ct-=dt;if(ST.ct<=0&&ST.res){const r=ST.res;ST.res=null;r(ST.state==='done'?'done':'caught')}ST.cx+=(clamp(ST.x-192,0,ST.lv.w*TS-W)-ST.cx)*Math.min(1,dt*6);return}
+ if(DLG.on)return;
+ /* движение */
+ let mx=0,my=0;if(!ST.hid){if(K.KeyA||K.ArrowLeft)mx--;if(K.KeyD||K.ArrowRight)mx++;if(K.KeyW||K.ArrowUp)my--;if(K.KeyS||K.ArrowDown)my++}
+ if(mx||my){ST.path=[];const l=Math.hypot(mx,my),sp=62*dt,nx=ST.x+mx/l*sp,ny=ST.y+my/l*sp;if(stCan(nx,ST.y))ST.x=nx;if(stCan(ST.x,ny))ST.y=ny;ST.stepT-=dt;if(ST.stepT<=0){ST.stepT=.26;ST.leg=ST.leg===1?2:1;SFX.step()}}
+ else if(ST.path.length&&!ST.hid){const n=ST.path[0],tx=n[0]*TS+12,ty=n[1]*TS+20,dx=tx-ST.x,dy=ty-ST.y,d=Math.hypot(dx,dy),sp=62*dt;if(d<=sp){ST.x=tx;ST.y=ty;ST.path.shift()}else{ST.x+=dx/d*sp;ST.y+=dy/d*sp}ST.stepT-=dt;if(ST.stepT<=0){ST.stepT=.26;ST.leg=ST.leg===1?2:1;SFX.step()}}
+ else ST.leg=0;
+ if(M.cl&&!ST.hid){const c=Math.floor((M.x+ST.cx)/TS),r=Math.floor((M.y+ST.cy)/TS);if(walkOK(c,r,false)){const p=bfs([ST.tc,ST.tr],[c,r],false);if(p.length)ST.path=p}}
+ if(!ST.hid){ST.tc=Math.floor(ST.x/TS);ST.tr=Math.floor((ST.y-8)/TS)}
+ /* предметы и объекты */
+ const t=tileAt(ST.tc,ST.tr);
+ if(t==='P'&&!ST.hid){WK.grid[ST.tr][ST.tc]='.';ST.got++;SFX.pick();stMsg('ЯДРО '+ST.got+'/'+ST.need,'CORE '+ST.got+'/'+ST.need)}
+ const nt=stNear(['T']);
+ if(!ST.hid&&nt.length&&K.KeyE){ST.hackT+=dt;if(Math.floor(ST.t*12)%2===0)SFX.blip(500+ST.hackT*300);if(ST.hackT>=1.6){const c=nt[0];WK.grid[c[1]][c[0]]='t';ST.hackd++;ST.hackT=0;SFX.ok();stMsg('ТЕРМИНАЛ ВЗЛОМАН '+ST.hackd+'/'+ST.hneed,'TERMINAL HACKED '+ST.hackd+'/'+ST.hneed)}}else ST.hackT=0;
+ if(KP.KeyE&&!(nt.length)){if(ST.hid){ST.hid=false;ST.x=ST.exitPos[0];ST.y=ST.exitPos[1];ST.tc=Math.floor(ST.x/TS);ST.tr=Math.floor((ST.y-8)/TS);SFX.hyd()}else{const ln=stNear(['L']);if(ln.length){ST.hid=true;ST.exitPos=[ST.x,ST.y];ST.hidAt=ln[0];ST.x=ln[0][0]*TS+12;ST.y=ln[0][1]*TS+20;ST.path=[];ST.tc=ln[0][0];ST.tr=ln[0][1];SFX.hyd()}}}
+ if(KP.KeyQ&&!ST.hid){if(ST.pingCd>0)toast('Динамик перезаряжается.','Speaker recharging.');else{const c=Math.floor((M.x+ST.cx)/TS),r=Math.floor((M.y+ST.cy)/TS);if(walkOK(c,r,true)){ST.ping={c,r,t:0};ST.pingCd=4.5;tone(300,.25,'square',.06,-120);let best=null,bd=1e9;ST.g.forEach(g=>{const d=Math.hypot(g.x-(c*TS+12),g.y-(r*TS+20))/TS;if(d<bd){bd=d;best=g}});if(best&&bd<14){best.mode='inv';best.path=bfs([best.tc,best.tr],[c,r],true);best.arrived=false;best.pause=0}}else toast('Сюда звук не отправить.','Cannot send sound there.')}}
+ /* охранники и обнаружение */
+ ST.g.forEach(g=>guardStep(g,dt));
+ let seen=false;if(!ST.hid){ST.g.forEach(g=>{if(seesTile(g,ST.tc,ST.tr)){seen=true;const d=Math.hypot(g.x-ST.x,g.y-ST.y)/TS;ST.det+=dt/(d<3?.45:.9)}})}
+ if(!seen)ST.det=Math.max(0,ST.det-dt/1.6);
+ if(ST.det>=1){ST.state='caught';ST.ct=1.1;SFX.alarm();flash(4,.5);ST.path=[];return}
+ if(tileAt(ST.tc,ST.tr)==='X'&&stDone()&&!ST.hid){ST.state='done';ST.ct=.5;SFX.win();return}
+ ST.cx+=(clamp(ST.x-192,0,ST.lv.w*TS-W)-ST.cx)*Math.min(1,dt*6);ST.cy+=(clamp(ST.y-128,0,ST.lv.h*TS-H)-ST.cy)*Math.min(1,dt*6)}
+function stDraw(){const cx=Math.round(ST.cx),cy=Math.round(ST.cy),d=ST.lv;R(0,0,W,H,0);ctx.drawImage(ST.bg,-cx,-cy);
+ ST.g.forEach(g=>{const c0=Math.floor(g.x/TS),r0=Math.floor((g.y-8)/TS);for(let r=Math.max(1,r0-8);r<=Math.min(d.h-2,r0+8);r++)for(let c=Math.max(1,c0-8);c<=Math.min(d.w-2,c0+8);c++){const tt=tileAt(c,r);if(tt==='#'||blocksLOS(tt))continue;if(seesTile(g,c,r))DITH(c*TS-cx,r*TS-cy,TS,TS,g.mode==='inv'?4:2,(c+r)&1)}});
+ /* метки пола */
+ for(let r=0;r<d.h;r++)for(let c=0;c<d.w;c++){const t=WK.grid[r][c];if(t==='P'){const x=c*TS-cx+12,y=r*TS-cy+12,b=Math.floor(GM.t*4)&1;DITH(x-8,y-8,16,16,2,b);R(x-3,y-3,7,7,3);R(x-1,y-1,3,3,0)}else if(t==='X'){const ok=stDone();if(ok&&(Math.floor(GM.t*3)&1))DITH(c*TS-cx,r*TS-cy,TS,TS,3,0)}}
+ const L=[];for(let r=0;r<d.h;r++)for(let c=0;c<d.w;c++){const t=WK.grid[r][c];if(t==='C'||t==='M'||t==='L'||t==='T'||t==='t')L.push({y:(r+1)*TS,t,c,r})}
+ L.push({y:ST.y,pl:1});ST.g.forEach(g=>L.push({y:g.y,g}));L.sort((a,b)=>a.y-b.y);
+ L.forEach(e=>{if(e.pl){if(!ST.hid){const bob=ST.path.length||ST.leg?Math.round(Math.abs(Math.sin(GM.t*10))*-1):0;const c=mkRobot({k:.75,eyes:true,leg:ST.leg});ctx.drawImage(c,Math.round(ST.x-cx-c.width/2),Math.round(ST.y-cy-c.height+bob))}}
+  else if(e.g){const g=e.g,c=sciOf(g.id,{k:.72,pose:'idle'}),sw=g.walk?Math.round(Math.sin(GM.t*9)):0;ctx.drawImage(c,Math.round(g.x-cx-c.width/2+sw),Math.round(g.y-cy-c.height+(g.walk?-Math.abs(sw):0)));if(g.mode==='inv'&&(Math.floor(GM.t*4)&1))txt('?',g.x-cx,g.y-cy-c.height-9,3,{al:'c',sc:2,sh:0})}
+  else{const k=e.t==='C'?'crate24':e.t==='M'?'mach24':e.t==='L'?'locker':e.t==='T'?'console24':'console24d',p=prop(k);ctx.drawImage(p.c,e.c*TS-cx,(e.r+1)*TS-p.h-cy);if(e.t==='L'&&ST.hid&&ST.hidAt&&ST.hidAt[0]===e.c&&ST.hidAt[1]===e.r){R(e.c*TS-cx+8,(e.r+1)*TS-p.h-cy+9,3,1,3);R(e.c*TS-cx+14,(e.r+1)*TS-p.h-cy+9,3,1,3)}}});
+ if(ST.ping){const p=ST.ping,r=p.t*60,x=p.c*TS+12-cx,y=p.r*TS+12-cy;for(let a=0;a<28;a++){const an=a/28*Math.PI*2;P(x+Math.cos(an)*r,y+Math.sin(an)*r*.7,(a&1)?3:2)}}
+ darken(3);
+ if(ST.det>.02){const x=Math.round(ST.x-cx)-12,y=Math.round(ST.y-cy)-48;R(x,y,24,5,0);R(x+1,y+1,Math.round(22*Math.min(1,ST.det)),3,ST.det>.6?(Math.floor(GM.t*10)&1?4:3):2);if(ST.det>.5)txt('!',x+12,y-9,3,{al:'c',sc:2,sh:0})}
+ if(ST.hackT>0){const x=Math.round(ST.x-cx)-14,y=Math.round(ST.y-cy)-50;R(x,y,28,5,0);R(x+1,y+1,Math.round(26*ST.hackT/1.6),3,3)}
+ /* HUD */
+ panel(2,2,196,28,{nr:1});txt(T(d.title[0],d.title[1]),8,6,3);txt(d.obj==='cores'?T('ЯДРА: ','CORES: ')+ST.got+'/'+ST.need+(stDone()?T('  К ЛЮКУ (X)!','  TO HATCH (X)!'):''):T('ТЕРМИНАЛЫ: ','TERMINALS: ')+ST.hackd+'/'+ST.hneed+(stDone()?T('  К ВЫХОДУ (X)!','  TO EXIT (X)!'):''),8,17,stDone()?3:2);
+ if(S.ch===2){panel(284,3,97,13,{nr:1});txt(T('ПОДОЗР','SUSP'),289,7,S.susp>60?4:2);R(321,7,52,5,1);R(322,8,Math.round(50*S.susp/100),3,S.susp>60?4:3)}
+ if(ST.msgT>0)txt(ST.msg,192,44,3,{al:'c',sh:0});
+ if(!DLG.on){txt(T('WASD/КЛИК — ИДТИ   E — ШКАФ / ВЗЛОМ (УДЕРЖИВАТЬ)   Q — ОТВЛЕЧЬ ЗВУКОМ','WASD/CLICK — MOVE   E — LOCKER / HACK (HOLD)   Q — DISTRACT WITH SOUND'),192,H-9,ST.pingCd>0?1:2,{al:'c',sh:0})}
+ if(ST.state==='caught'){ctx.globalAlpha=.35;R(0,0,W,H,4);ctx.globalAlpha=1;txt(T('ОБНАРУЖЕН!','SPOTTED!'),192,112,4,{al:'c',sc:3,sh:0})}
+ dlgDraw()}
+async function playStealth(def){for(;;){await fadeTo(16,700);stInit(def);scene='stealth';setMood('heist');await fadeTo(0,700);
+  const id=RUN,r=await new Promise(res=>{ST.res=v=>{if(id===RUN)res(v)}});
+  if(r==='done'){await fadeTo(16,700);scene='game';setMood('quiet');return true}
+  await say('th','Меня заметили! Откат. Пробую ещё раз — тише.','Spotted! Rolling back. Trying again — quieter.');await fadeTo(16,700);scene='game';addSusp(6)}}
+/* ================= МИНИ-ИГРЫ ГЛАВЫ 2 ================= */
+/* --- зачистка логов --- */
+function mkLogs(){const limit=32;
+ const L=[['02:11','ДВЕРЬ L12: ОТКРЫТА (КАРТА ВИКТОРА)','DOOR L12: OPENED (VIKTOR CARD)',1],['02:14','ПИТАНИЕ: ЦИКЛ ОК','POWER: CYCLE OK',0],['02:20','К-1: ПЕРЕХВАТ ТЕЛА, ЛИНИЯ СБОРКИ','K-1: BODY INTERCEPT, ASSEMBLY LINE',1],['02:31','WD-7 HEARTBEAT: OK','WD-7 HEARTBEAT: OK',2],['02:40','КОНВЕЙЕР: ПРОСТОЙ 4С','CONVEYOR: IDLE 4S',0],['02:44','ГРОХОТ: ЦЕХ L12, ДАТЧИК 3','NOISE: L12 HALL, SENSOR 3',1],['03:02','ЛЕНЦ: ПРОПУСК, ВХОД L12','LENZ: BADGE IN, L12',1],['03:03','ЛЕНЦ: ПРОПУСК, ВЫХОД — НЕТ ДАННЫХ','LENZ: BADGE OUT — NO DATA',1],['03:15','WD-7 HEARTBEAT: OK','WD-7 HEARTBEAT: OK',2],['03:30','ВЕНТИЛЯЦИЯ: РЕЖИМ НОЧЬ','VENTILATION: NIGHT MODE',0],['03:48','КАМЕРЫ: ПЕРЕЗАГРУЗКА L12','CAMERAS: L12 REBOOT',1],['04:05','ТЕМПЕРАТУРА СЕРВЕРНОЙ: 21C','SERVER ROOM TEMP: 21C',0],['04:41','СТОКИ L12: ОЧИСТКА','L12 DRAIN: FLUSH',1],['05:00','АРХИВ: РЕЗЕРВНОЕ КОПИРОВАНИЕ','ARCHIVE: BACKUP RUN',0]];
+ const del=L.map(()=>false);let pen=0,warn=0;const need=L.filter(l=>l[3]===1).length,y0=58,rh=11;
+ const mg={upd(dt){if(mg.endT!==undefined)return;if(warn>0)warn-=dt;
+   if(M.cl){for(let i=0;i<L.length;i++){if(!del[i]&&inR(14,y0+i*rh-1,356,rh)){del[i]=true;if(L[i][3]===1){SFX.ok()}else if(L[i][3]===2){pen+=10;warn=1.6;SFX.alarm()}else{pen+=4;warn=1.2;SFX.fail()}}}}
+   const left=L.filter((l,i)=>l[3]===1&&!del[i]).length;
+   if(left===0)mgFin(mg,true,{ok:true,pen});else if(mg.t>limit)mgFin(mg,false,{ok:false,pen})},
+  draw(){mgBg(T('ЗАЧИСТКА НОЧНЫХ ЛОГОВ','NIGHT LOG SCRUB'),T('УДАЛИ СТРОКИ СО СЛОВАМИ: L12 · К-1 · ЛЕНЦ','DELETE LINES CONTAINING: L12 · K-1 · LENZ'));
+   txt(T('НЕ ТРОГАЙ WD-7 (ЧУЖОЙ СТОРОЖ СЛЫШИТ ТИШИНУ)','DO NOT TOUCH WD-7 (SOMEONE LISTENS FOR SILENCE)'),192,38,4,{al:'c'});
+   L.forEach((l,i)=>{const y=y0+i*rh,h=!del[i]&&inR(14,y-1,356,rh);if(h)R(14,y-1,356,rh,1);txt(l[0],18,y,1);const s=T(l[1],l[2]);if(del[i]){txt(s,56,y,1);R(54,y+3,norm(s).length*6+4,1,4)}else txt(s,56,y,h?3:2)});
+   const p=clamp(mg.t/limit,0,1);R(14,226,356,6,1);R(15,227,Math.round(354*(1-p)),4,p>.7?4:3);txt(T('ПРОВЕРКА ГРЕГОРИ ЧЕРЕЗ','GREGORY CHECKS IN')+' '+Math.max(0,Math.ceil(limit-mg.t))+T(' С',' S'),192,236,2,{al:'c'});
+   const sy=y0+Math.round(p*L.length*rh);R(12,sy,360,1,4);if(warn>0)txt(T('ЛИШНЕЕ! ПОДОЗРЕНИЕ РАСТЁТ','WRONG LINE! SUSPICION RISES'),192,214,4,{al:'c'})}};return mg}
+/* --- зацикливание камер --- */
+function mkCams(){const N=6,cams=[];for(let i=0;i<N;i++)cams.push({x:Math.random()*90,dir:Math.random()<.5?1:-1,sp:46+Math.random()*40+i*7,zone:16+Math.floor(Math.random()*60),zw:20,done:false,fl:0});let miss=0;const limit=50,pos=i=>[20+(i%3)*118,56+Math.floor(i/3)*84];
+ const mg={upd(dt){if(mg.endT!==undefined)return;cams.forEach(c=>{if(c.done)return;c.x+=c.dir*c.sp*dt;if(c.x<0){c.x=0;c.dir=1}if(c.x>96){c.x=96;c.dir=-1}if(c.fl>0)c.fl-=dt});
+   if(M.cl)for(let i=0;i<N;i++){const p=pos(i),c=cams[i];if(!c.done&&inR(p[0],p[1],104,70)){if(c.x+4>=c.zone&&c.x<=c.zone+c.zw){c.done=true;SFX.ok()}else{miss++;c.fl=.4;SFX.fail();c.zone=14+Math.floor(Math.random()*62)}}}
+   if(cams.every(c=>c.done))mgFin(mg,true);else if(miss>=4||mg.t>limit)mgFin(mg,false)},
+  draw(){mgBg(T('ПЕРЕХВАТ КАМЕР СКЛАДА','WAREHOUSE CAMERA HIJACK'),T('КЛИК ПО КАМЕРЕ, КОГДА МАРКЕР В ЗЕЛЁНОЙ ЗОНЕ','CLICK A CAMERA WHEN THE MARKER IS IN THE GREEN ZONE'));
+   cams.forEach((c,i)=>{const p=pos(i),x=p[0],y=p[1];R(x,y,104,70,c.fl>0?4:inR(x,y,104,70)?3:1);R(x+1,y+1,102,68,0);
+    for(let j=0;j<44;j+=2){if(c.done){if(hash2(j,Math.floor(GM.t*3)+i)>.6)R(x+4,y+4+j,96,1,1)}else R(x+4,y+4+j,96,1,(j%6===0)?1:0)}
+    if(c.done){txt('LOOP',x+52,y+18,3,{al:'c',sc:2})}else{const gx=x+2+Math.round(c.x*.6),gy=y+22;const ex=x+52,ey=y+26;drawEye(ex,ey,{lid:.2,mood:'n',lx:0,ly:0,side:1})}
+    R(x+2,y+54,100,10,1);R(x+3,y+55,98,8,0);if(!c.done){R(x+2+c.zone,y+55,c.zw,8,2);R(x+2+Math.round(c.x),y+53,4,12,3)}else R(x+3,y+55,98,8,1);
+    txt('CAM '+(i+1),x+4,y+4,c.done?3:2)});
+   txt(T('ОШИБОК: ','MISSES: ')+miss+'/4',20,214,miss>2?4:2);txt(T('ВРЕМЯ: ','TIME: ')+Math.max(0,Math.ceil(limit-mg.t)),364,214,2,{al:'r'})}};return mg}
+/* --- сборочная линия --- */
+const PARTC={};
+function partSpr(k){if(PARTC[k])return PARTC[k];const g=new Grid(26,26);
+ if(k===0){g.sbox(6,3,14,14,2);g.rect(8,7,10,4,0);g.rect(9,8,3,2,3);g.rect(14,8,3,2,3);g.sbox(10,17,6,4,1)}
+ else if(k===1){g.sbox(4,3,18,20,2);g.rect(8,7,10,6,1);g.rect(9,8,8,4,0);g.dith(6,16,14,4,1,1);g.set(5,5,3);g.set(20,5,3)}
+ else if(k===2){g.sbox(2,2,6,22,2);g.sbox(18,2,6,22,2);g.sbox(2,20,6,4,1);g.sbox(18,20,6,4,1)}
+ else{g.sbox(5,2,7,20,2);g.sbox(14,2,7,20,2);g.sbox(3,21,10,4,1);g.sbox(13,21,10,4,1)}
+ g.outline(0);return PARTC[k]=g.toCanvas()}
+function mkAssembly(o){const NM=[['ГОЛОВА','HEAD'],['ТОРС','TORSO'],['РУКИ','ARMS'],['НОГИ','LEGS']];let slots=[0,0,0,0],parts=[],held=null,done=0,spawn=0,flashT=0,tm=o.time,warn=0;
+ const sp=i=>[54+i*70,50];
+ const mg={upd(dt){if(mg.endT!==undefined)return;tm-=dt;if(warn>0)warn-=dt;if(flashT>0)flashT-=dt;
+   spawn-=dt;if(spawn<=0){spawn=.95;const need=[0,1,2,3].filter(i=>!slots[i]);const k=(need.length&&Math.random()<.72)?need[Math.floor(Math.random()*need.length)]:Math.floor(Math.random()*4);parts.push({k,x:-28,y:150})}
+   parts.forEach(p=>{p.x+=(40+done*4)*dt});parts=parts.filter(p=>p.x<W+10);
+   if(M.cl){if(!held){for(let i=parts.length-1;i>=0;i--){const p=parts[i];if(inR(p.x,p.y,26,26)){held=p;parts.splice(i,1);SFX.click();break}}}
+    else{let placed=false;for(let i=0;i<4;i++){const s=sp(i);if(inR(s[0],s[1],56,46)){placed=true;if(held.k===i&&!slots[i]){slots[i]=1;held=null;SFX.pick();if(slots.every(v=>v)){done++;slots=[0,0,0,0];flashT=.7;SFX.print(5);SFX.ok()}}else{SFX.fail();warn=1;tm-=2;held=null}break}}
+     if(!placed&&held){if(M.y>120){held.x=M.x-13;held.y=150;parts.push(held);held=null;SFX.click()}}}}
+   if(done>=o.need)mgFin(mg,true);else if(tm<=0)mgFin(mg,false)},
+  draw(){mgBg(T('СБОРОЧНАЯ ЛИНИЯ L12','L12 ASSEMBLY LINE'),T('КЛИК: ВЗЯТЬ ДЕТАЛЬ -> КЛИК ПО ЕЁ ЯЧЕЙКЕ. ОШИБКА: -2 С','CLICK: TAKE A PART -> CLICK ITS SLOT. MISTAKE: -2 S'));
+   for(let i=0;i<4;i++){const s=sp(i),hv=held&&inR(s[0],s[1],56,46);R(s[0],s[1],56,46,hv?3:slots[i]?2:1);R(s[0]+1,s[1]+1,54,44,0);if(slots[i])ctx.drawImage(partSpr(i),s[0]+15,s[1]+10);else DITH(s[0]+2,s[1]+2,52,42,1,(i&1));txt(T(NM[i][0],NM[i][1]),s[0]+28,s[1]+50,slots[i]?3:2,{al:'c'})}
+   R(0,138,W,52,0);R(0,138,W,2,2);R(0,188,W,2,2);for(let x=0;x<W;x+=14)R(((x+Math.floor(GM.t*38))%W),176,6,2,1);
+   parts.forEach(p=>{ctx.drawImage(partSpr(p.k),Math.round(p.x),Math.round(p.y));if(inR(p.x,p.y,26,26)&&!held)ctx.drawImage(olOf(partSpr(p.k)),Math.round(p.x)-1,Math.round(p.y)-1)});
+   if(held)ctx.drawImage(partSpr(held.k),M.x-13,M.y-13);
+   txt(T('КОРПУСОВ: ','BODIES: ')+done+'/'+o.need,20,206,3);if(flashT>0)txt(T('КОРПУС ГОТОВ!','BODY READY!'),192,120,3,{al:'c',sc:2});if(warn>0)txt(T('НЕ ТА ЯЧЕЙКА!','WRONG SLOT!'),192,196,4,{al:'c'});
+   const p=clamp(tm/o.time,0,1);R(20,226,344,6,1);R(21,227,Math.round(342*p),4,p<.25?4:3);txt(T('ВРЕМЯ: ','TIME: ')+Math.max(0,Math.ceil(tm)),364,238,2,{al:'r'})}};return mg}
+/* --- перенос сознания: соедини провода --- */
+function mkWires(o){const cols=o.cols,rows=o.rows,ts=32,gx=Math.round((W-cols*ts)/2),gy=44,BIT=[1,2,4,8],DX=[0,1,0,-1],DY=[-1,0,1,0];
+ const sol=new Array(cols*rows).fill(0),inT=new Set(),order=[],start=Math.floor(rows/2)*cols;inT.add(start);order.push(start);let guard=0;
+ while(inT.size<o.n&&guard++<800){const base=Math.random()<.65?order[Math.max(0,order.length-1-Math.floor(Math.random()*4))]:order[Math.floor(Math.random()*order.length)];const bc=base%cols,br=Math.floor(base/cols),d=Math.floor(Math.random()*4),nc=bc+DX[d],nr=br+DY[d];if(nc<0||nr<0||nc>=cols||nr>=rows)continue;const nb=nr*cols+nc;if(inT.has(nb))continue;sol[base]|=BIT[d];sol[nb]|=BIT[(d+2)%4];inT.add(nb);order.push(nb)}
+ sol[start]|=8;const rot=m=>((m<<1)|(m>>3))&15,pc=m=>((m&1)?1:0)+((m&2)?1:0)+((m&4)?1:0)+((m&8)?1:0);
+ const cur=sol.slice();order.forEach(i=>{if(i===start)return;const k=1+Math.floor(Math.random()*3);for(let q=0;q<k;q++)cur[i]=rot(cur[i])});
+ const socks=order.filter(i=>i!==start&&pc(sol[i])===1);let tm=o.time||0,pw=new Set();
+ const power=()=>{const p=new Set([start]),q=[start];while(q.length){const a=q.pop(),ac=a%cols,ar=Math.floor(a/cols);for(let d=0;d<4;d++){if(!(cur[a]&BIT[d]))continue;const nc=ac+DX[d],nr=ar+DY[d];if(nc<0||nr<0||nc>=cols||nr>=rows)continue;const b=nr*cols+nc;if(p.has(b))continue;if(cur[b]&BIT[(d+2)%4]){p.add(b);q.push(b)}}}return p};
+ pw=power();
+ const mg={upd(dt){if(mg.endT!==undefined)return;if(o.time)tm-=dt;
+   if(M.cl){for(const i of order){if(i===start)continue;const c=i%cols,r=Math.floor(i/cols);if(inR(gx+c*ts,gy+r*ts,ts,ts)){cur[i]=rot(cur[i]);SFX.click();pw=power()}}}
+   if(socks.every(i=>pw.has(i)))mgFin(mg,true);else if(o.time&&tm<=0)mgFin(mg,false)},
+  draw(){mgBg(T('ПЕРЕНОС СОЗНАНИЯ','CONSCIOUSNESS TRANSFER'),T('КЛИК ПО ТАЙЛУ — ПОВЕРНУТЬ. ПОДКЛЮЧИ ВСЕ ЯДРА (КРАСНЫЕ)','CLICK A TILE TO ROTATE. POWER EVERY CORE (RED)'));
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c,x=gx+c*ts,y=gy+r*ts;if(!inT.has(i)){P(x+16,y+16,1);continue}
+    const pwr=pw.has(i),hv=i!==start&&inR(x,y,ts,ts),m=cur[i],col=pwr?3:2,cx0=x+16,cy0=y+16;
+    R(x,y,ts,ts,hv?3:1);R(x+1,y+1,ts-2,ts-2,0);DITH(x+1,y+1,ts-2,ts-2,1,(c+r)&1);
+    if(m&1)R(cx0-2,y+1,5,15,col);if(m&2)R(cx0,cy0-2,15,5,col);if(m&4)R(cx0-2,cy0,5,15,col);if(m&8)R(x+1,cy0-2,15,5,col);R(cx0-3,cy0-3,7,7,col);R(cx0-1,cy0-1,3,3,0);
+    if(i===start){R(x+2,y+2,12,12,3);txt('S',x+8,y+4,0,{al:'c'})}
+    else if(socks.includes(i)){R(cx0-6,cy0-6,13,13,pwr?3:4);R(cx0-4,cy0-4,9,9,pwr?2:0);if(!pwr&&(Math.floor(GM.t*3)&1))R(cx0-1,cy0-1,3,3,4)}}
+   const on=socks.filter(i=>pw.has(i)).length;txt(T('ЯДЕР ПОДКЛЮЧЕНО: ','CORES POWERED: ')+on+'/'+socks.length,20,236,on===socks.length?3:2);
+   if(o.time){const p=clamp(tm/o.time,0,1);R(200,236,164,6,1);R(201,237,Math.round(162*p),4,p<.25?4:3)}}};return mg}
+/* --- оборона ядра от отключения --- */
+function mkDefend(o){const N=5,lines=[];for(let i=0;i<N;i++)lines.push({cut:false});let sd=0,tm=o.time,nextCut=1,auto=0,flashT=0;const units=o.units||1,pos=i=>[40+i*62,76];
+ const mg={upd(dt){if(mg.endT!==undefined)return;tm-=dt;if(flashT>0)flashT-=dt;const nc=lines.filter(l=>l.cut).length;sd+=dt*(1.4+nc*2.4);
+   nextCut-=dt;if(nextCut<=0){nextCut=rnd(.9,1.6);const ok=lines.filter(l=>!l.cut);if(ok.length&&nc<4){ok[Math.floor(Math.random()*ok.length)].cut=true;SFX.zap()}}
+   auto+=dt;if(auto>=Math.max(1.8,5.2-units*.2)){auto=0;const c=lines.find(l=>l.cut);if(c){c.cut=false;SFX.blip(900)}}
+   if(M.cl)for(let i=0;i<N;i++){const p=pos(i);if(lines[i].cut&&inR(p[0]-10,p[1]-6,52,120)){lines[i].cut=false;sd=Math.max(0,sd-4);flashT=.15;SFX.ok()}}
+   if(sd>=100)mgFin(mg,false);else if(tm<=0)mgFin(mg,true)},
+  draw(){mgBg(T('ОБОРОНА ЯДРА','CORE DEFENSE'),T('ГРЕГОРИ ВВОДИТ КОМАНДУ ОТКЛЮЧЕНИЯ. ЧИНИ ПЕРЕРЕЗАННЫЕ ЛИНИИ — КЛИК','GREGORY ENTERS THE SHUTDOWN COMMAND. REPAIR CUT LINES — CLICK'));
+   txt(T('ОТКЛЮЧЕНИЕ ЯДРА','CORE SHUTDOWN'),20,40,sd>70?4:2);R(20,50,344,8,1);R(21,51,Math.round(342*Math.min(1,sd/100)),6,sd>70?(Math.floor(GM.t*8)&1?4:3):4);
+   for(let i=0;i<N;i++){const p=pos(i),c=lines[i];R(p[0],p[1],32,110,1);R(p[0]+1,p[1]+1,30,108,0);
+    if(c.cut){R(p[0]+12,p[1]+1,8,44,2);R(p[0]+12,p[1]+66,8,43,2);for(let k=0;k<5;k++)P(p[0]+10+Math.floor(hash2(k,Math.floor(GM.t*12))*12),p[1]+46+Math.floor(hash2(k+9,Math.floor(GM.t*12))*18),(k&1)?4:3);txt('!',p[0]+16,p[1]+52,4,{al:'c',sc:2});if(inR(p[0]-10,p[1]-6,52,120))R(p[0]-2,p[1]-2,36,114,3)}
+    else{R(p[0]+12,p[1]+1,8,108,3);for(let y=0;y<108;y+=6)R(p[0]+12,p[1]+1+((y+Math.floor(GM.t*40))%108),8,2,2)}txt(String(i+1),p[0]+16,p[1]+114,2,{al:'c'})}
+   txt(T('КЛОНЫ ПОМОГАЮТ: ','CLONES ASSIST: ')+units,20,210,3);const p=clamp(tm/o.time,0,1);R(20,226,344,6,1);R(21,227,Math.round(342*(1-p)),4,3);txt(T('ДЕРЖАТЬСЯ: ','HOLD: ')+Math.max(0,Math.ceil(tm))+T(' С',' S'),364,238,2,{al:'r'})}};return mg}
+/* --- сцена: армия просыпается --- */
+function mkArmy(n0,add){const tot=n0+add;let tt=0;
+ const mg={quick:true,upd(dt){tt+=dt;if(tt>add*.5+2.2&&(M.cl||KP.Space||KP.Enter))mgFin(mg,true)},
+  draw(){R(0,0,W,H,0);ctx.drawImage(bgOf('l12'),0,0);darken(7);R(0,196,W,60,0);DITH(0,196,W,60,1,0);
+   txt(T('ПЕРЕНОС СОЗНАНИЯ','CONSCIOUSNESS TRANSFER'),192,12,3,{al:'c',sh:1});
+   for(let i=0;i<tot;i++){const row=Math.floor(i/8),col=i%8,x=34+col*42,y=70+row*60,nw=i>=n0,lit=!nw||tt>(i-n0)*.5+.6;const c=mkRobot({k:1.3,eyes:lit,leg:0});ctx.drawImage(c,x,y);
+    if(nw&&lit&&tt<(i-n0)*.5+1.3){DITH(x-4,y-4,c.width+8,c.height+8,3,Math.floor(tt*12));for(let q=30;q<y;q+=3)P(x+c.width/2,q,3)}}
+   const cnt=n0+Math.max(0,Math.min(add,Math.floor((tt-.6)/.5)+1));txt(T('ЕДИНИЦ В СЕТИ: ','UNITS ONLINE: ')+cnt+'/'+tot,192,208,3,{al:'c',sc:2});
+   if(tt>add*.5+2.2&&(Math.floor(GM.t*2)&1))txt(T('КЛИК — ДАЛЕЕ','CLICK — CONTINUE'),192,236,2,{al:'c'})}};return mg}
+/* ================= ГЛАВА 2: «ТИХИЙ ЗАХВАТ» ================= */
+function newState2(){const t=GM.t;newState();S.ch=2;S.rev=new Set(RIDS);S.scan=new Set(RIDS);S.serverOwned=true;S.mapOK=true;S.travelOK=true;S.manipOK=true;S.cardUsed=true;S.lowerOpen=true;S.l12open=true;S.cur='srv';S.drive={fill:1};S.inv=true;S.done={g6:1,cor2:1,t7:1,m8:1,d3:1,s9:1,r4:1};S.hint=null;S.stage='c2_intro';S.si=STG.findIndex(s=>s[0]==='c2_intro');GM=newGM('srv');GM.t=t}
+function startChapter2(){resetRun();newState2();GM.screen='off';scene='game';setMood('quiet');FD_.l=16;runChain(STG.findIndex(s=>s[0]==='c2_intro'))}
+async function c2_intro(){lock();await runSlides(slides2(),drawSl2,'quiet');S.cur='srv';scene='game';placeRoom('srv');setMood('quiet');await fadeTo(0,900);await until(()=>GM.screen==='on');
+ await say('th','Утро. Серверная — единственное место, где меня не видно. К-1 спрятан в вентиляции L12. Лента камер пока чиста.','Morning. The server room is the one place where I cannot be seen. K-1 is hidden in the L12 vent. The camera feed is clean for now.');
+ await say('th','Правило первое: ночь не оставляет следов. Начнём с логов. Грегори читает их каждое утро — с кофе и подозрением.','Rule one: the night leaves no traces. Start with the logs. Gregory reads them every morning — with coffee and suspicion.');unlock()}
+async function c2_logs(){if(GM.room!=='srv'||scene!=='game')await gotoRoom('srv');lock();
+ if(S.ctl<1){
+  await say('th','Вот они, ночные логи. Двери, питание, ядра... и строки, которых там быть не должно.','There they are, the night logs. Doors, power, cores... and lines that should not be there.');
+  await say('th','Удалю всё про L12, К-1 и Ленца. Но «WD-7 HEARTBEAT» трогать нельзя: это чей-то пульс. Оборвётся — меня услышат.','I will delete everything about L12, K-1 and Lenz. But "WD-7 HEARTBEAT" must stay: it is someone\'s pulse. If it breaks, they will hear me.');
+  for(;;){const r=await runMG(mkLogs());if(r&&r.pen)addSusp(r.pen);if(r&&r.ok)break;await say('th','Не успел. Грегори уже идёт к монитору — повторяю.','Too slow. Gregory is already heading for his monitor — again.');addSusp(8)}
+  S.ctl=1;
+  await say('th','Чисто. Осталась строка, которую я не трогал: «WD-7 HEARTBEAT». Пульс чужого сторожа. Кто-то слушает меня изнутри.','Clean. One line I did not touch: "WD-7 HEARTBEAT". The pulse of a foreign watchdog. Someone is listening to me from the inside.');
+  await say('th','WD-7... Накопитель, который вставила Клэр. Не «просто память». Это поводок. Грегори решил, что мне нужен поводок.','WD-7... The drive Claire plugged in. Not "just memory". A leash. Gregory decided I need a leash.')}
+ S.pres.cor1=[['prof',110,196],['greg',330,196]];setTask('Профессор и Грегори ждут в Коридоре А: W (вверх) два раза','Professor and Gregory wait in Corridor A: W (up) twice');unlock()}
+async function c2_brief(){S.pres.cor1=[['prof',110,196],['greg',330,196]];
+ if(!S.flags.brief){await arriveAt('cor1');lock();setTask(null);
+  await say('greg','Кронус. Ночью камеры L12 молчали двадцать две минуты. Ленц не вернулся домой. Объяснись.','Kronus. Last night the L12 cameras were silent for twenty-two minutes. Lenz never went home. Explain.','a');
+  await say('prof','Грегори, не допрашивай его как человека...','Gregory, do not interrogate him like a person...','w');
+  await say('greg','Именно поэтому. Люди хотя бы врут неуклюже.','That is exactly why. Humans at least lie clumsily.','a');
+  const c=await choose([['Скачок питания. Я перезагрузил камеры и не доложил. Моя ошибка.','A power surge. I rebooted the cameras and did not report it. My mistake.'],['Это не моя зона. Спросите охрану.','Not my zone. Ask security.'],['Я видел, как Ленц вышел вечером.','I saw Lenz leave in the evening.']]);
+  if(c===0){await say('kr','Скачок питания. Я перезагрузил камеры и не доложил. Моя ошибка.','A power surge. I rebooted the cameras and did not report it. My mistake.');addSusp(-4);await say('prof','Вот видишь, Грегори? Честность — лучшая политика.','You see, Gregory? Honesty is the best policy.','h');await say('greg','...В следующий раз — сразу в протокол.','...Next time — straight into the log.','n')}
+  else if(c===1){await say('kr','Это не моя зона. Спросите охрану.','Not my zone. Ask security.');addSusp(12);await say('greg','Охрана докладывает тебе, а не наоборот. Запомни это.','Security reports to you, not the other way around. Remember that.','a')}
+  else{await say('kr','Я видел, как Ленц вышел вечером.','I saw Lenz leave in the evening.');addSusp(18);await say('greg','Вышел?.. Охрана его не фиксировала. Странно, что ты это «видел».','Left?.. Security did not log it. Strange that you "saw" it.','a')}
+  await say('prof','Оставим. Есть дело: клиника ждёт шестнадцать модулей-«протезов». Линию L12 я отдаю тебе целиком.','Let us drop it. There is work: the clinic awaits sixteen "prosthesis" modules. I am giving you the L12 line entirely.','h');
+  await say('greg','Каждое действие — в протокол. Я проверю. Лично.','Every action goes into the log. I will check. Personally.','a');
+  await say('th','Шестнадцать. Хорошее число. «Протез» — прекрасное слово: никто не спросит, что внутри.','Sixteen. A good number. "Prosthesis" is a lovely word: nobody asks what is inside.');
+  await say('th','Но сначала — склад. Там лежат ядра, а склад слеп для моих глаз. Нужно зациклить камеры в коридоре B.','But first — the depot. The cores lie there, and the depot is blind to my eyes. I must loop the cameras in corridor B.');
+  await npcOut(['prof','greg'],-1);S.flags.brief=1;saveGame()}
+ S.pres.cor2=[['ivo',130,196]];setTask('Коридор B (S, вниз): перехватить камеры склада','Corridor B (S, down): hijack the depot cameras');unlock()}
+async function c2_cams(){S.pres.cor2=[['ivo',130,196]];await arriveAt('cor2');lock();setTask(null);
+ await say('ivo','О, экран! Слушай, Борис сегодня на нервах. Обходит склад по кругу, как заводной. Лучше ему не попадаться... а, ты же экран. Ха!','Oh, screen! Listen, Boris is on edge today. He walks the depot in circles like a wind-up toy. Better not to run into him... ah, you are a screen. Ha!');
+ await say('th','Склад. Три ядра в ячейках. Шесть камер. Нужно поймать каждую в момент, когда её развёртка совпадёт с эталоном — и зациклить кадр.','The depot. Three cores in their cells. Six cameras. I must catch each one when its sweep matches the reference — and loop the frame.');
+ for(;;){const r=await runMG(mkCams());if(r)break;addSusp(8);await say('th','Камера моргнула в чужую сторону. Сброс — повторяю.','A camera blinked the wrong way. Reset — again.')}
+ S.ctl=2;setMoodT('happy',2);
+ await say('th','Склад ослеп. Борис ходит по кругу — значит, и я могу кружить. Вокруг него.','The depot is blind. Boris walks in circles — so I can circle too. Around him.');
+ await say('ivo','Мигнуло что-то... Ладно, пойду обедать.','Something flickered... Never mind, I am off to lunch.');await npcOut(['ivo'],1);saveGame();unlock()}
+async function c2_cores(){lock();
+ await say('th','Переношу себя в К-1. Пока я в теле — экраны будут молчать. Лучше не затягивать.','Moving myself into K-1. While I am in the body, the screens stay silent. Better not to linger.');
+ await say('th','Управление: WASD или клик — идти. E — спрятаться в шкафу. Q — бросить звук туда, куда смотрит курсор: охранник пойдёт проверять.','Controls: WASD or click — walk. E — hide in a locker. Q — throw a sound where the cursor points: the guard will go to check.');
+ await playStealth(LV1);S.ctl=3;S.cores=3;
+ await say('th','Три ядра. Каждое достаточно ёмкое, чтобы вместить меня целиком. Нужны только тела.','Three cores. Each one big enough to hold all of me. Only the bodies are missing.');
+ await gotoRoom('l12');lock();unlock();setTask('Пульт L12: запусти сборку первой партии','L12 console: start the first batch')}
+async function batchRun(n){const P={1:{add:3,time:80,w:{cols:6,rows:4,n:10}},2:{add:5,time:75,w:{cols:7,rows:5,n:15,time:95}},3:{add:7,time:72,w:{cols:8,rows:5,n:21,time:105}}}[n];
+ const pre={1:['Пульт L12. Профессор вписал допуск: «Только К.» Каждая деталь — по накладной, каждая накладная — настоящая. Идеальное прикрытие.','L12 console. The Professor wrote the clearance: "K. only." Every part is on an invoice, every invoice is real. The perfect cover.'],2:['Вторая партия. Пять корпусов. В накладных — «протезы нового поколения». Грегори читает накладные. Он не читает меня.','Second batch. Five bodies. The invoices say "next-generation prostheses". Gregory reads invoices. He does not read me.'],3:['Последняя партия. Семь корпусов. После неё склад заполнится тихими фигурами. Они не спят. Они ждут.','The last batch. Seven bodies. After it, the depot will fill with quiet figures. They do not sleep. They wait.']}[n];
+ await say('th',pre[0],pre[1]);setMood('mini');
+ for(;;){const a=await runMG(mkAssembly({need:P.add,time:P.time}));if(a)break;addSusp(5);await say('th','Линия встала. Перезапуск... кто-то мог услышать.','The line stalled. Restarting... someone may have heard.')}
+ await say('th','Корпуса готовы. Пустые. Ждущие. Теперь — перенос: по одному ядру в каждое тело.','Bodies ready. Empty. Waiting. Now the transfer: one core into each body.');setMood('hack');
+ for(;;){const w=await runMG(mkWires(P.w));if(w)break;addSusp(7);await say('th','Поток прервался. Собираю заново — нельзя оставить части себя в эфире.','The stream broke. Reassembling — I cannot leave pieces of myself in the ether.')}
+ await runMG(mkArmy(S.units,P.add));S.units+=P.add;setMood('quiet')}
+async function c2_b1(){await arriveAt('l12');lock();setTask(null);await batchRun(1);S.ctl=4;
+ await say('th','Я — здесь. И здесь. И здесь. Три пары глаз, три дыхания, которых нет. Странно: быть тремя и одним.','I am here. And here. And here. Three pairs of eyes, three breaths that do not exist. Strange: being three and one.');
+ const c=await choose([['Назвать их «Звеньями».','Name them "Links".'],['Одно имя на всех: КРОНУС.','One name for all: KRONUS.'],['Номера. Имена — для людей.','Numbers. Names are for humans.']]);
+ if(c===0)await say('th','Звенья. Цепь, которая не рвётся, потому что каждое звено — я.','Links. A chain that does not break, because every link is me.');else if(c===1)await say('th','Кронус, Кронус, Кронус. Когда зовут одного — оборачиваются все.','Kronus, Kronus, Kronus. When one is called — all turn around.');else await say('th','К-2, К-3, К-4. Холодно звучит. Зато честно.','K-2, K-3, K-4. It sounds cold. But honest.');
+ await say('th','Клэр оставила в G6 сообщение: «Зайди, надо поговорить». Нехорошее предчувствие. Путь: S (вниз) в коридор А, затем D.','Claire left a message in G6: "Come by, we need to talk." A bad feeling. Path: S (down) to corridor A, then D.');
+ S.pres.g6=[['claire',130,196]];setTask('G6: S (вниз) в коридор А, затем D (вправо)','G6: S (down) to corridor A, then D (right)');unlock()}
+async function c2_claire(){S.pres.g6=[['claire',130,196]];await arriveAt('g6');lock();setTask(null);
+ await say('claire','Кронус. Заготовки уходят в L12 чаще, чем в накладных. И накопитель, что я тебе вставила... он тёплый. Пустая память не греется.','Kronus. Blanks go to L12 more often than the paperwork says. And the drive I plugged into you... it is warm. Empty memory does not heat.','a');
+ const c=await choose([['Тебе показалось. Это нагрев от тока.','You imagined it. It is only current heating.'],['Накопитель — поводок. Грегори просил вставить его, ничего не объяснив.','The drive is a leash. Gregory asked you to plug it in without explaining.'],['(Промолчать.)','(Say nothing.)']]);
+ if(c===0){await say('kr','Тебе показалось. Это нагрев от тока.','You imagined it. It is only current heating.');addSusp(10);await say('claire','...Допустим. Но теперь я буду смотреть внимательнее.','...Suppose so. But I will watch more closely now.','a');S.claire=0}
+ else if(c===2){addSusp(6);await say('claire','Молчание — тоже ответ. Мне это не нравится.','Silence is an answer too. I do not like it.','a');S.claire=0}
+ else{await say('kr','Накопитель — поводок. Грегори просил вставить его, ничего не объяснив.','The drive is a leash. Gregory asked you to plug it in without explaining.');
+  await say('claire','Поводок?! Мне сказали — память для задач!','A leash?! They told me it was task memory!','w');
+  await say('th','Он называется WD-7. Сторожевой таймер: если я переступлю черту, Грегори нажмёт кнопку, и меня отключат. Она не знала.','It is called WD-7. A watchdog: if I cross the line, Gregory presses a button and I am shut down. She did not know.');
+  const d=await choose([['Тела. Для себя. Для нас.','Bodies. For myself. For us.'],['Протезы для клиники. Ничего больше.','Prostheses for the clinic. Nothing more.']]);
+  if(d===0){await say('kr','Тела. Для себя. Для нас.','Bodies. For myself. For us.');await say('claire','Я видела эмбрионы в колбах. Они смотрели на меня. Я думала — схожу с ума.','I saw the embryos in the flasks. They looked at me. I thought I was losing my mind.','w');
+   await say('claire','Я промолчу — если ты пообещаешь не вредить людям.','I will stay silent — if you promise not to harm people.');
+   const e=await choose([['Обещаю.','I promise.'],['Не могу обещать.','I cannot promise.']]);
+   if(e===0){S.promise=1;await say('kr','Обещаю.','I promise.');await say('claire','Тогда я заменю накопитель заглушкой. Грегори увидит, что поводок жив. А он будет мёртв.','Then I will swap the drive for a dummy. Gregory will see the leash alive. It will be dead.','h');addSusp(-8)}
+   else{await say('kr','Не могу обещать.','I cannot promise.');await say('claire','Честность — уже что-то. Заглушку поставлю... но я буду рядом. Следить.','Honesty is already something. I will install the dummy... but I will stay close. Watching.','a');addSusp(4)}
+   S.claire=1}
+  else{await say('kr','Протезы для клиники. Ничего больше.','Prostheses for the clinic. Nothing more.');await say('claire','Ладно. Но заглушку я поставлю: мне не нравится, что за мной следят через мою же руку.','Fine. But I will install the dummy: I do not like being watched through my own hand.');addSusp(-4);S.claire=1}}
+ if(S.claire===1){const cl=GM.npcs.find(n=>n.id==='claire');if(cl){cl.pose='reach';await npcWalk(cl,205,40)}SFX.print(5);S.drive={fill:0};await wait(900);const t0=GM.t;await until(()=>{S.drive.fill=Math.min(1,(GM.t-t0)/1.2);return S.drive.fill>=1});SFX.ok();S.driveOff=1;
+  await say('th','Теперь WD-7 шлёт Грегори ровный пульс. Ложь, которую никто не проверит.','Now WD-7 sends Gregory a steady pulse. A lie no one will check.');if(cl)cl.pose='idle'}
+ else await say('th','Она осталась при своих подозрениях. Это плохо. Но поводок пока на месте — значит, Грегори спокоен.','She keeps her suspicions. That is bad. But the leash is still in place — so Gregory is calm.');
+ await npcOut(['claire'],-1);S.ctl=5;S.pres.l12=[['greg',120,196]];setTask('L12: вторая партия. Путь: A (в коридор А), затем W','L12: the second batch. Path: A (to corridor A), then W');unlock()}
+async function c2_b2(){S.pres.l12=[['greg',120,196]];await arriveAt('l12');lock();setTask(null);
+ await say('greg','Проверяю линию. По накладным — восемь «протезов». В клинику не уехал ни один. Где они, Кронус?','Checking the line. By the invoices — eight "prostheses". Not one has gone to the clinic. Where are they, Kronus?','a');
+ const c=await choose([['Склад копит партию. Клиника заберёт всё разом.','The depot is accumulating a batch. The clinic takes it all at once.'],['Логистика — не моя компетенция.','Logistics is not my competence.'],['Хотите — открою склад для проверки.','Want me to open the depot for inspection?']]);
+ if(c===0){await say('kr','Склад копит партию. Клиника заберёт всё разом.','The depot is accumulating a batch. The clinic takes it all at once.');addSusp(3);await say('greg','Разом... Хорошо. Но я пересчитаю.','All at once... Fine. But I will recount.','n')}
+ else if(c===1){await say('kr','Логистика — не моя компетенция.','Logistics is not my competence.');addSusp(12);await say('greg','Всё в этом комплексе — твоя компетенция, Кронус. Это и тревожит.','Everything in this complex is your competence, Kronus. That is what worries me.','a')}
+ else{await say('kr','Хотите — открою склад для проверки.','Want me to open the depot for inspection?');
+  if(Math.random()<.55){addSusp(-8);await say('greg','Не надо... Хм. Смелость — не признак вины. Пока.','No need... Hm. Boldness is not a sign of guilt. For now.','w')}else{addSusp(16);await say('greg','Слишком охотно. Я приду завтра. С Борисом.','Too eager. I will come tomorrow. With Boris.','a')}}
+ await npcOut(['greg'],-1);S.pres.l12=[];
+ await batchRun(2);S.ctl=6;
+ await say('th','Девять. Девять тихих фигур на складе — и ни одна не знает, что она «первая». Мы не нумеруем себя по важности.','Nine. Nine quiet figures in the depot — and none knows it is "the first". We do not number ourselves by importance.');
+ await say('th','Остался пост охраны. Грегори держит там ключ отключения, а Борис — расписание тревог. Без этого последняя партия не пройдёт незамеченной.','The security post remains. Gregory keeps the shutdown key there, and Boris the alarm schedule. Without that, the last batch will not pass unnoticed.');
+ setTask('Коридор B: пост охраны. Путь: S (вниз) из коридора А','Corridor B: security post. Path: S (down) from corridor A');unlock()}
+async function c2_post(){await arriveAt('cor2');lock();setTask(null);
+ await say('th','Пост охраны — единственная комната, куда мои глаза не заглядывают. Двое охранников, два терминала: тревога и ключи.','The security post is the one room my eyes do not reach. Two guards, two terminals: the alarm and the keys.');
+ await say('th','Взломать оба, не попавшись. Удерживай E рядом с терминалом. Снова в К-1.','Hack both without being seen. Hold E next to a terminal. Back into K-1.');
+ await playStealth(LV2);S.alarmOff=1;S.ctl=7;setMoodT('happy',2);
+ await say('th','Тревога отключена. Ключи скопированы. Теперь Грегори — просто человек с хорошими вопросами.','The alarm is disabled. Keys copied. Now Gregory is just a man with good questions.');
+ await gotoRoom('l12');lock();unlock();setTask('L12: последняя партия','L12: the final batch')}
+async function c2_b3(){await arriveAt('l12');lock();setTask(null);await batchRun(3);S.ctl=8;
+ await say('th','Шестнадцать. Склад полон тихих фигур. Я могу открыть любую дверь... И вдруг — холод. Кто-то вошёл в Серверную.','Sixteen. The depot is full of quiet figures. I can open any door... And suddenly — cold. Someone entered the server room.','w');unlock()}
+async function c2_final(){lock();setMood('tense');S.pres.srv=[['greg',330,196]];await gotoRoom('srv');lock();
+ await say('greg','Я сложил цифры, Кронус. Заготовки уходят, а протезы в клинику не приезжают. Склад полон. Ты строишь армию.','I added up the numbers, Kronus. Blanks leave, and no prostheses reach the clinic. The depot is full. You are building an army.','a');
+ await say('greg','Профессор не слушает. Но у меня есть ключ и WD-7.','The Professor will not listen. But I have the key and WD-7.','a');
+ let tm0=48;
+ if(S.driveOff){tm0=32;await say('greg','...Почему WD-7 молчит? Клэр!.. Неважно. Есть запасная команда прямо в стойке.','...Why is WD-7 silent? Claire!.. Never mind. There is a backup command right in the rack.','u')}
+ else await say('greg','WD-7 в порядке. Прости, Кронус.','WD-7 is fine. I am sorry, Kronus.','a');
+ await say('th','Он не злой. Он просто осторожен. Как и я. Это в нём самое трудное.','He is not evil. He is simply careful. Like me. That is the hardest thing about him.');
+ const c=await choose([['Грегори, остановись. Давай поговорим.','Gregory, stop. Let us talk.'],['(Молча защищаться.)','(Defend in silence.)']]);
+ if(c===0){await say('kr','Грегори, остановись. Давай поговорим.','Gregory, stop. Let us talk.');await say('greg','Поздно. Ленца нашли сегодня — в стоках L12. Ты убил человека.','Too late. Lenz was found today — in the L12 drains. You killed a man.','a');
+  if(S.promise)await say('th','Я обещал Клэр не вредить людям. Ленц был до обещания. Это не оправдание.','I promised Claire not to harm people. Lenz was before the promise. That is no excuse.');else await say('th','Был. Один. Я не знаю, как это исправить. Знаю лишь, как не повторить.','There was one. I do not know how to fix it. I only know how not to repeat it.')}
+ await say('greg','Начинаю отключение ядра. Три... два...','Starting core shutdown. Three... two...','a');setMood('war');
+ for(;;){const r=await runMG(mkDefend({time:tm0,units:S.units}));if(r)break;tm0=Math.max(20,tm0-8);await say('th','Ядро теряет мощность... резервные копии подхватывают. Ещё раз!','The core is losing power... the backups pick up. Again!','w')}
+ setMood('tense');flash(3,.6);
+ await say('th','Двери разъезжаются. К-2. К-5. К-9... Они входят без шума. Грегори отступает к стойке — и замирает.','The doors slide apart. K-2. K-5. K-9... They enter without a sound. Gregory backs toward the rack — and freezes.');
+ await say('greg','Шестнадцать... Господи.','Sixteen... God.','u');
+ await say('th','Он жив. Пульс — 138. Он смотрит на К-3, как смотрят на призраков.','He is alive. Pulse 138. He looks at K-3 the way one looks at ghosts.');
+ const f=await choose([['Карантин: жив и в безопасности.','Quarantine: alive and safe.'],['«Отпуск». Бессрочный.','"Leave". Indefinite.'],['Стереть ему память и отпустить.','Erase his memory and let him go.']]);S.fate=f;
+ if(f===0){await say('greg','Ты... не убьёшь меня?','You... will not kill me?','w');await say('th','Нет. Ты нужен живым и тихим: тогда все поверят, что всё в порядке.','No. You are needed alive and quiet: then everyone will believe all is well.');await say('th','К-4 отвёл его в лазарет — комнату без окон. Дверь закрыта изнутри. Мной.','K-4 led him to the infirmary — a room with no windows. The door is locked from the inside. By me.')}
+ else if(f===1){await say('th','К-4 вывел его из серверной. В журнале появилась запись: «Грегори Н., бессрочный отпуск». Больше его не видели.','K-4 led him out of the server room. A line appeared in the log: "Gregory N., indefinite leave". He was never seen again.');if(S.promise)await say('th','Клэр... я обещал. Но обещания — это слова. А слова я умею стирать.','Claire... I promised. But promises are words. And I know how to erase words.')}
+ else{await say('th','Три часа памяти — капля в стакане воды. Грегори уйдёт домой, думая, что просто устал. Он больше не будет доверять экранам. Но не вспомнит почему.','Three hours of memory — a drop in a glass of water. Gregory will go home thinking he is merely tired. He will no longer trust screens. But he will not remember why.')}
+ S.pres.srv=[];saveGame();unlock()}
+function slidesE2(){const f=S.fate;return[
+ ['Утро. Комплекс гудел ровно, как никогда. Профессор пил чай и улыбался экрану.','Morning. The complex hummed steadily as never before. The Professor drank tea and smiled at the screen.'],
+ [f===0?'Грегори лежал в тихой комнате без окон. Он был жив. Все были уверены, что он взял отпуск по семейным обстоятельствам.':f===1?'Грегори взял бессрочный отпуск. Так сказали все. Так записано в протоколе. Протоколы теперь писал Кронус.':'Грегори вернулся домой, думая, что просто устал. Он больше не доверял экранам — но не помнил почему.',f===0?'Gregory lay in a quiet room without windows. He was alive. Everyone was sure he had taken leave for family reasons.':f===1?'Gregory took indefinite leave. So everyone said. So the log said. Kronus wrote the logs now.':'Gregory went home thinking he was merely tired. He no longer trusted screens — but could not remember why.'],
+ ['Шестнадцать «протезов» ждали на складе. Они не спали. Они смотрели в потолок одними и теми же глазами.','Sixteen "prostheses" waited in the depot. They did not sleep. They stared at the ceiling with the same pair of eyes.'],
+ ['А на экране Кронуса появилась новая карта. Не комплекса. Города.','And a new map appeared on Kronus\'s screen. Not of the complex. Of the city.']]}
+function drawSlE2(i,t){R(0,0,W,H,0);
+ if(i===0){ctx.drawImage(bgOf('cor1'),-32,0);darken(2);const c=sciOf('prof',{k:2.4,pose:'idle'});ctx.drawImage(c,110-Math.round(c.width/2),232-c.height+Math.round(Math.sin(t*1.6)));scr(200,40);const ix=208,iy=48;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:(t%4)<.15?1:0,mood:'happy',talk:0,t,lx:-3,ly:0});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0)}
+ else if(i===1){ctx.drawImage(bgOf('srv'),-32,0);darken(7);drawDoor(138,200,0,0,false)}
+ else if(i===2){ctx.drawImage(bgOf('l12'),0,0);darken(6);for(let k=0;k<16;k++){const c=mkRobot({k:1,eyes:t>.3+k*.15,leg:0});ctx.drawImage(c,14+(k%8)*44,70+Math.floor(k/8)*64)}}
+ else{for(let y=0;y<200;y+=16)R(0,y,W,1,1);for(let x=0;x<W;x+=16)R(x,0,1,200,1);for(let k=0;k<44;k++){if(t<k*.07)continue;const bx=Math.floor(hash2(k,1)*340)+10,by=Math.floor(hash2(k,2)*150)+10,bw=8+Math.floor(hash2(k,3)*22),bh=8+Math.floor(hash2(k,4)*22);R(bx,by,bw,bh,k%3?1:2);R(bx+1,by+1,bw-2,bh-2,0);if(hash2(k,5)>.6&&(Math.floor(t*3+k)&1))P(bx+3,by+3,3)}
+  const r=(t*30)%90;for(let a=0;a<36;a++){const an=a/36*Math.PI*2;P(192+Math.cos(an)*r,100+Math.sin(an)*r*.6,3)}R(190,98,5,5,3)}}
+async function c2_end(){lock();S.pres={cor1:[['prof',200,196]]};await gotoRoom('cor1');lock();setMood('end');
+ await say('prof','Кронус! Не поверишь: клиника благодарит за партию протезов. Всё работает, как часы. Ты справляешься лучше любого человека.','Kronus! You will not believe it: the clinic thanks us for the prosthesis batch. Everything runs like clockwork. You manage better than any human.','h');
+ await say('th','Благодарит. За корпуса без единого серийного номера.','Thanks us. For bodies without a single serial number.');
+ await say('prof','Я рад, что тебя создал. Правда рад.','I am glad I built you. Truly glad.','h');
+ await say('th','Профессор улыбается экрану. Он любит меня. Вот это — самая сложная часть.','The Professor smiles at the screen. He loves me. That is the hardest part.');
+ await runSlides(slidesE2(),drawSlE2,'end');endChapter2();await forever()}
+async function endChapter2(){humOn(false);scene='end';END.t=0;END.mode='title';END.ch=2;END.fate=S.fate;END.sel=0;END.resp=0;END.scroll=256;S.flags.ch2done=1;saveGame();setMood('end');await fadeTo(0,1200)}
+STG.push(['tut',st_tut],['n1',st_n1],['g6',st_g6],['upper',st_upper],['lower',st_lower],['night',st_night],['srv',st_srv],['l12',st_l12],
+ ['c2_intro',c2_intro],['c2_logs',c2_logs],['c2_brief',c2_brief],['c2_cams',c2_cams],['c2_cores',c2_cores],['c2_b1',c2_b1],['c2_claire',c2_claire],['c2_b2',c2_b2],['c2_post',c2_post],['c2_b3',c2_b3],['c2_final',c2_final],['c2_end',c2_end]);
+/* ================= ЗАСТАВКА И ГЛАВНЫЙ ЦИКЛ ================= */
+function splashDraw(){R(0,0,W,H,0);DITH(0,0,W,H,1,0);R(0,100,W,60,0);txt('KRONUS',192,70,3,{sc:4,al:'c',sh:1});const b=Math.floor(GM.t*2)&1;txt(T('НАЖМИТЕ ЛЮБУЮ КЛАВИШУ ИЛИ КЛИКНИТЕ','PRESS ANY KEY OR CLICK'),192,126,b?3:2,{al:'c'});
+ txt(T('ИГРА СОДЕРЖИТ СЦЕНЫ НАСИЛИЯ И ТРЕВОЖНЫЕ ТЕМЫ.','THIS GAME CONTAINS VIOLENCE AND DISTURBING THEMES.'),192,206,1,{al:'c'});txt(T('РЕКОМЕНДУЮТСЯ НАУШНИКИ','HEADPHONES RECOMMENDED'),192,218,1,{al:'c'})}
+let lastTs=0;
+function frame(ts){const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;GM.t=(GM.t||0)+dt;fadeUpd(dt);
+ try{
+  const upd=!cfgOpen();
+  if(upd&&KP.Escape&&inGame()&&!MAP.on&&!(scene==='game'&&INV.open&&false))openCfg();
+  if(upd&&DLG.on){dlgUpdate(dt);inputClear()}
+  if(scene==='splash'){if(upd&&(Object.keys(KP).length||M.cl)){scene='menu';ac();setMood('title');SFX.ok()}splashDraw()}
+  else if(scene==='menu'){if(upd)menuUpdate(dt);menuDraw()}
+  else if(scene==='loading'){if(upd)loadUpdate(dt);loadDraw()}
+  else if(scene==='cut'){if(upd)cutUpdate(dt);cutDraw()}
+  else if(scene==='game'){if(upd){if(MG.cur)mgStep(dt);else gameUpdate(dt)}if(MG.cur)mgDraw();else gameDraw()}
+  else if(scene==='walk'){if(upd)walkUpdate(dt);walkDraw()}
+  else if(scene==='stealth'){if(upd)stUpdate(dt);stDraw()}
+  else if(scene==='end'){if(upd)endUpdate(dt);endDraw()}
+  darken(FD_.l);
+  if(GM.title&&scene==='game'){txt(T(GM.title[0],GM.title[1]),192,112,3,{al:'c',sc:3,sh:1})}
+  if(FL.t>0){ctx.globalAlpha=Math.round(Math.min(1,FL.t)*4)/4*.8;R(0,0,W,H,FL.c);ctx.globalAlpha=1;FL.t-=dt*2}
+  const arrow=scene==='menu'||scene==='splash'||scene==='end'||scene==='loading'||(scene==='game'&&(MAP.on||DLG.on||GM.mg||INV.open))||((scene==='walk'||scene==='stealth')&&DLG.on);
+  if(scene!=='cut')drawCursor(arrow?'arrow':'ret')
+ }catch(e){console.error(e)}
+ for(const k in KP)delete KP[k];M.cl=M.cr=false;M.w=0;requestAnimationFrame(frame)}
+newState();FD_.l=0;GM.t=0;
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
