@@ -1,6 +1,6 @@
 # KRONUS — Vercel / React host
 
-The React app hosts the supplied original KRONUS game at `/game/index.html` in a full-screen iframe. `public/game/index.html` is an exact copy of the latest supplied `RKRONUS.html`; the game logic and presentation are not reimplemented or rewritten. This keeps the original Canvas loop, saves, audio, dialogues, minigames, stealth sections, and chapter flow intact while letting Vite/Vercel serve it from the repository.
+The React app hosts the supplied KRONUS game at `/game/index.html` in a full-screen iframe. The source remains a single standalone HTML runtime; chapter/story logic is preserved. Recent localized visual changes extend the lamp's dithered falloff to the floor and draw an animated current along the selected wire before the transfer tunnel.
 
 ## Project structure
 

@@ -555,7 +555,21 @@ function bgOf(id){if(BGC[id])return BGC[id];const r=RM[id],g=new Grid(SW,H),rn=m
   g.set(x,y,c)}
  for(let i=0;i<(r.pipes===undefined?2:r.pipes);i++){const px=Math.floor(rn()*(SW-40))+10;if(px>140&&px<310)continue;for(let y=14;y<136;y++){g.set(px,y,0);g.set(px+1,y,3);g.set(px+2,y,2);g.set(px+3,y,1);g.set(px+4,y,0)}for(let y=30;y<136;y+=34)g.rect(px-1,y,7,3,2)}
  for(let i=0;i<3;i++){const vx=Math.floor(rn()*(SW-30))+6,vy=40+Math.floor(rn()*50);if(vx>140&&vx<310)continue;g.rect(vx,vy,22,12,0);for(let q=2;q<11;q+=3)g.rect(vx+2,vy+q,18,1,1);g.rect(vx,vy,22,1,2)}
- const lamps=r.lamps||[90,358];lamps.forEach(lx=>{g.rect(lx-8,10,16,3,3);g.rect(lx-6,13,12,1,2);for(let y=14;y<80;y++){const hw=Math.round(6+(y-14)*.5);for(let x=lx-hw;x<=lx+hw;x++){if(((x+y)&1)&&((x*7+y)%5)<3){const c=g.get(x,y);if(c!==255&&c<3&&(y<60||((x+y)&3)===1))g.set(x,y,c+1)}}}});
+ const lamps=r.lamps||[90,358];lamps.forEach(lx=>{
+  g.rect(lx-8,10,16,3,3);g.rect(lx-6,13,12,1,2);
+  /* A wide, dithered cone tapers continuously down the wall and fades out at the floor line. */
+  for(let y=14;y<136;y++){
+   const depth=clamp((y-14)/122,0,1),vertical=Math.pow(1-depth,1.45),hw=Math.round(7+(y-14)*.43);
+   for(let x=lx-hw;x<=lx+hw;x++){
+    const dx=Math.abs(x-lx)/hw,across=Math.pow(Math.max(0,1-dx*dx),1.35),strength=vertical*across;
+    if(strength<=.008)continue;
+    const c=g.get(x,y);if(c===255||c>=3)continue;
+    const n=hash2(x+lx*17,y+83);
+    if(n<strength*.68)g.set(x,y,c+1);
+    if(n<strength*.16&&c<2)g.set(x,y,c+2);
+   }
+  }
+ });
  for(let y=HZ;y<H;y++)for(let x=0;x<SW;x++){const dy=y-60,V=1056/dy,U=(x-224)*86/dy/28,fu=Math.floor(U),fv=Math.floor(V),seam=Math.floor((x+1-224)*86/dy/28)!==fu||Math.floor(1056/(y+1-60))!==fv;let c=((fu+fv)&1)?1:(((x+y)&1)?1:0);if(seam)c=th==='dark'?1:2;if(th==='dark'&&c===1&&((x+y)&1))c=0;g.set(x,y,c)}
  ['A','D','W','S'].forEach(d=>{if(nbr(id,d))wireDraw(g,WP[d])});
  return BGC[id]=g.toCanvas()}
@@ -653,7 +667,7 @@ function gameUpdate(dt){
  const lt=S.night?6:0;if(GM.light>lt)GM.light=Math.max(lt,GM.light-dt*6);else if(GM.light<lt)GM.light=Math.min(lt,GM.light+dt*6);
  GM.npcs.forEach(n=>{if(n.walk){const w=n.walk,dx=w.tx-n.x,st=w.sp*dt;if(Math.abs(dx)<=st){n.x=w.tx;n.walk=null;w.r()}else{n.x+=Math.sign(dx)*st}}});
  if(TOAST.t>0)TOAST.t-=dt;
- if(GM.pulse){const pu=GM.pulse,len=pathLen(WP[pu.d]);pu.s+=dt*190;const pp=pathAt(WP[pu.d],clamp(pu.s,0,len));GM.cam+=(clamp(pp[0]-192,0,64)-GM.cam)*Math.min(1,dt*6);if(pu.s>=len+10){const f=GM.pulseRes;GM.pulseRes=null;f&&f()}}
+ if(GM.pulse){const pu=GM.pulse,len=pathLen(WP[pu.d]);pu.s+=dt*(len+10)/.9;const pp=pathAt(WP[pu.d],clamp(pu.s,0,len));GM.cam+=(clamp(pp[0]-192,0,64)-GM.cam)*Math.min(1,dt*6);if(pu.s>=len+10){const f=GM.pulseRes;GM.pulseRes=null;f&&f()}}
  if(GM.tun){const t=GM.tun;GM.shake=t.alarmT>0?3:0;
   if(!t.cut){t.s+=dt*(t.fail?620:820);if(Math.random()<.2)SFX.crack(1);
    if(t.fail&&t.s>=t.len*.5){t.cut=true;t.alarmT=1.1;SFX.alarm();SFX.zap();for(let i=0;i<40;i++)t.sp.push([192+rnd(-6,6),128+rnd(-6,6),rnd(-160,160),rnd(-160,160),1]);flash(4,.7)}
@@ -683,6 +697,16 @@ function drawScreen(ox){const x=162+ox,y=36;scr(x,y);const ix=x+8,iy=y+8,t=GM.t;
  drawKFace(ix,iy,108,70,{lid:GM.blT>0?1:0,mood:gl?'wide':m==='happy'?'happy':m==='wide'?'wide':m==='angry'?'angry':'n',talk:GM.talk,t,lx:GM.lx,ly:GM.ly});
  for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
  if(gl){for(let i=0;i<14;i++)R(ix+Math.floor(rnd(0,100)),iy+Math.floor(rnd(0,66)),Math.floor(rnd(4,30)),2,Math.random()<.5?3:4)}}
+function drawWireCurrent(cam){
+ const pulse=GM.pulse;if(!pulse)return;
+ const path=WP[pulse.d],length=pathLen(path),headAt=clamp(pulse.s,0,length);
+ /* Bright leading pixel plus a short pixel-dithered tail, sampled on the actual wire route. */
+ for(let k=12;k>=0;k--){
+  const at=Math.max(0,headAt-k*3.2),q=pathAt(path,at),x=Math.round(q[0]-cam),y=Math.round(q[1]);
+  if(k===0){R(x-2,y-2,5,5,2);R(x-1,y-1,3,3,3);P(x,y,4)}
+  else{const c=k<4?3:k<9?2:1;P(x,y,c);if(k%3===0){P(x-1,y,2);P(x+1,y,2);P(x,y-1,2);P(x,y+1,2)}}
+ }
+}
 function drawHud(){
  if(S.ch===2){const x=284,y=3;panel(x,y,97,31,{nr:1});txt(T('ПОДОЗР','SUSP'),x+5,y+4,S.susp>60?4:2);R(x+38,y+4,52,6,1);R(x+39,y+5,Math.round(50*S.susp/100),4,S.susp>60?4:S.susp>30?3:2);
   txt(T('АРМИЯ','ARMY')+' '+S.units+'/16',x+5,y+13,3);txt(T('КОНТР','CTRL')+' '+Math.round(S.ctl*100/8)+'%',x+5,y+22,2)}}
@@ -696,7 +720,7 @@ function gameDraw(){
   if(GM.hover===o)ctx.drawImage(olOf(p.c),o.x+ox-1,o.y-p.h-1)});
  GM.npcs.forEach(n=>{const walking=!!n.walk,bob=walking?Math.round(Math.abs(Math.sin(GM.t*9))):Math.round(Math.sin(GM.t*1.6+n.ph)*.8);const c=sciOf(n.id,{k:1.5,pose:n.pose});const px=Math.round(n.x+ox-c.width/2),py=Math.round(n.y-c.height+(bob>0?1:0));ctx.drawImage(c,px,py);if(GM.hover===n)ctx.drawImage(olOf(c),px-1,py-1)});
  if(r.over)r.over(ox);
- darken(GM.light);
+ darken(GM.light);drawWireCurrent(cam);
  if(GM.rt>0&&!DLG.on)txt(T(r.nm[0],r.nm[1]),192,8,3,{al:'c',sh:0});
  drawHud();
  if(GM.hover&&!DLG.on&&!MAP.on){const o=GM.hover,nm=T(o.nm[0],o.nm[1]),nx=clamp(M.x+8,2,W-norm(nm).length*6-2);R(nx-1,M.y-13,norm(nm).length*6+1,9,0);txt(nm,nx,M.y-12,3)}
