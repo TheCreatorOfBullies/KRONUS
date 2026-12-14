@@ -583,8 +583,29 @@ function drawRoom(ox){const r=RM[GM.room];ctx.drawImage(bgOf(GM.room),ox,0);
  L.forEach(e=>{if(e.p){const pp=prop(e.p.k);ctx.drawImage(pp.c,e.p.x+ox,e.p.y-pp.h)}else drawNpc(e.n,ox)});
  if(GM.room==='srv'&&S.serverOwned){for(let i=0;i<26;i++)P(10+((i*47+Math.floor(GM.t*30))%420)+ox,60+((i*29)%120),hash2(i,Math.floor(GM.t*4))>.3?4:3)}
  const h=GM.hover;if(h&&!GM.tun){const b=bbox(h),x0=b[0]+ox-2,y0=b[1]-2,x1=b[2]+ox+2,y1=b[3]+2;[[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]].forEach(a=>{R(a[2]>0?a[0]:a[0]-5,a[1],6,1,3);R(a[0],a[3]>0?a[1]:a[1]-5,1,6,3)})}}
-function tunDraw(){const t=GM.tun.t,lk=GM.tun.cut;R(0,0,W,H,0);for(let i=0;i<56;i++){const a=hash2(i,5)*6.283,sp=140+hash2(i,9)*320,r=(t*sp+hash2(i,3)*200)%250;for(let k=0;k<6;k++){const rr=r-k*5;if(rr<0)continue;P(192+Math.cos(a)*rr,128+Math.sin(a)*rr*.75,lk?(k<3?4:1):(k<2?3:k<4?2:1))}}
- if(!lk){const d=GM.tun.d;txt(T('ПЕРЕНОС...','TRANSFER...'),192,118,3,{al:'c',sh:1});R(120,132,144,4,1);R(121,133,Math.min(142,Math.round(142*t/.95)),2,3)}else txt(T('СОЕДИНЕНИЕ ПОТЕРЯНО','LINK LOST'),192,118,4,{al:'c'})}
+function tunDraw(){
+ const t=GM.tun.t,lk=GM.tun.cut,d=GM.tun.d,ox=-Math.round(GM.cam);
+ /* Keep the room and its wire visible while the data pulse travels out along the selected connector. */
+ drawRoom(ox);ctx.fillStyle='rgba(3,10,7,.48)';ctx.fillRect(0,0,W,H);
+ const sx=224+ox,sy=128;
+ const ends={A:[ox,128],D:[SW+ox,128],W:[224+ox,0],S:[224+ox,H]};
+ const end=ends[d]||ends.D,steps=Math.max(Math.abs(end[0]-sx),Math.abs(end[1]-sy),1);
+ const progress=lk?clamp((t-.46)/.35,0,1):clamp(t/.78,0,1);
+ const reached=Math.floor(steps*progress),px=Math.round(lerp(sx,end[0],progress)),py=Math.round(lerp(sy,end[1],progress));
+ if(!lk){
+  for(let i=0;i<=reached;i+=2){const q=i/steps,x=Math.round(lerp(sx,end[0],q)),y=Math.round(lerp(sy,end[1],q));P(x,y,((i>>1)&1)?2:3);if(i%8===0){P(x+1,y,2);P(x,y+1,2)}}
+  for(let k=0;k<10;k++){const q=Math.max(0,progress-k/steps*2.8),x=Math.round(lerp(sx,end[0],q)),y=Math.round(lerp(sy,end[1],q));R(x-1,y-1,3,3,k<3?3:2)}
+  for(let i=0;i<12;i++){const hx=px+Math.round((hash2(i,3)-.5)*8),hy=py+Math.round((hash2(i,7)-.5)*8);if(hash2(i,Math.floor(t*30))>.35)P(hx,hy,3)}
+  const arrow={A:'←',D:'→',W:'↑',S:'↓'}[d]||'→';
+  txt(T('ПЕРЕНОС '+arrow,'TRANSFER '+arrow),192,108,3,{al:'c',sh:1});
+  R(118,124,148,4,1);R(119,125,Math.max(1,Math.round(146*progress)),2,3);
+ }else{
+  const bx=Math.round(sx+(end[0]-sx)*.72),by=Math.round(sy+(end[1]-sy)*.72),blink=(Math.floor(t*12)&1)?4:3;
+  for(let i=0;i<24;i++){const q=i/24,x=Math.round(lerp(sx,bx,q)),y=Math.round(lerp(sy,by,q));if(i%3===0)P(x,y,i%2?1:blink)}
+  P(bx-2,by-2,blink);P(bx+2,by-2,blink);P(bx,by,4);P(bx-2,by+2,blink);P(bx+2,by+2,blink);
+  txt(T('СОЕДИНЕНИЕ ПОТЕРЯНО','LINK LOST'),192,108,4,{al:'c'});
+ }
+}
 function gameDraw(){R(0,0,W,H,0);
  if(GM.tun)tunDraw();
  else if(GM.screen!=='off'){const ox=-Math.round(GM.cam);drawRoom(ox);

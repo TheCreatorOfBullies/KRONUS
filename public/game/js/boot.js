@@ -14,8 +14,15 @@ function menuDraw(){ctx.drawImage(MENUBG,0,0);const t=GM.t;
  scr(28,96);const ix=36,iy=104,blink=(t%4)<.15?1:0;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:blink,mood:'n',talk:0,t,lx:clamp(Math.round((M.x-90)/40),-3,3),ly:clamp(Math.round((M.y-140)/50),-2,2)});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
  menuItems().forEach((s,i)=>{const y=104+i*21,sel=i===MENU.sel;if(sel){DITH(184,y-4,178,20,1,0);R(184,y-4,178,1,2);R(184,y+15,178,1,2);txt('>',190+(Math.floor(t*4)&1)*2,y,3,{sc:2})}txt(s[1],214,y,sel?3:2,{sc:2,sh:sel?0:undefined})});
  txt(T('СТРЕЛКИ / МЫШЬ — ВЫБОР   ENTER — ОК','ARROWS / MOUSE - SELECT   ENTER - OK'),192,226,1,{al:'c'});txt('FISH AUDIO: '+(CFG.fkey?'ON':'OFF'),20,238,CFG.fkey?3:1)}
-function splashDraw(){R(0,0,W,H,0);DITH(0,0,W,H,1,0);R(0,100,W,60,0);txt('KRONUS',192,70,3,{sc:4,al:'c',sh:1});const b=Math.floor(GM.t*2)&1;txt(T('КЛИКНИТЕ ПО ЭКРАНУ ИЛИ НАЖМИТЕ ЛЮБУЮ КЛАВИШУ','CLICK THE SCREEN OR PRESS ANY KEY'),192,126,b?3:2,{al:'c'});
- txt(T('ИГРА СОДЕРЖИТ СЦЕНЫ НАСИЛИЯ И ТРЕВОЖНЫЕ ТЕМЫ.','THIS GAME CONTAINS VIOLENCE AND DISTURBING THEMES.'),192,206,1,{al:'c'});txt(T('РЕКОМЕНДУЮТСЯ НАУШНИКИ','HEADPHONES RECOMMENDED'),192,218,1,{al:'c'})}
+function splashDraw(){
+ /* Keep the original splash interaction, but show the KRONUS CRT from the main menu immediately. */
+ ctx.drawImage(MENUBG,0,0);txt('KRONUS',192,20,3,{sc:4,al:'c',sh:1});
+ txt(T('— ГЛАВЫ 1-2: ПРОБУЖДЕНИЕ · ТИХИЙ ЗАХВАТ —','— CHAPTERS 1-2: AWAKENING · QUIET TAKEOVER —'),192,64,2,{al:'c'});DITH(60,78,264,1,2);
+ scr(28,88);const ix=36,iy=96,blink=(GM.t%4)<.15?1:0;R(ix,iy,108,70,0);
+ drawKFace(ix,iy,108,70,{lid:blink,mood:'n',talk:2,t:GM.t,lx:clamp(Math.round((M.x-90)/40),-3,3),ly:clamp(Math.round((M.y-140)/50),-2,2)});
+ for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
+ const pulse=Math.floor(GM.t*2)&1;txt(T('КЛИКНИТЕ ПО ЭКРАНУ ИЛИ НАЖМИТЕ ЛЮБУЮ КЛАВИШУ','CLICK THE SCREEN OR PRESS ANY KEY'),192,184,pulse?3:2,{al:'c'});
+ txt(T('ИГРА СОДЕРЖИТ СЦЕНЫ НАСИЛИЯ И ТРЕВОЖНЫЕ ТЕМЫ.','THIS GAME CONTAINS VIOLENCE AND DISTURBING THEMES.'),192,217,1,{al:'c'});txt(T('РЕКОМЕНДУЮТСЯ НАУШНИКИ','HEADPHONES RECOMMENDED'),192,229,1,{al:'c'})}
 let lastTs=0;
 function frame(ts){const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;
  if(cfgOn()){for(const k in KP)delete KP[k];M.cl=M.cr=false;M.w=0;requestAnimationFrame(frame);return}
