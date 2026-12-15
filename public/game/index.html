@@ -671,6 +671,7 @@ function arriveAt(id){return until(()=>GM.room===id&&arriveOK())}
 async function arriveAny(ids){await until(()=>ids.includes(GM.room)&&arriveOK());return GM.room}
 /* ===== перелёт по проводам ===== */
 async function travel(d){
+ if(GM.room==='t7'&&d==='D'&&(S.done?.t7||S.hint==='m8')){GM.noInput=false;GM.stay=false}
  if(GM.busy||GM.noInput||GM.stay||GM.mg||MAP.on||DLG.on)return;
  if(!S.travelOK){toast('Пока рано перемещаться.','Too early to move.');return}
  const from=GM.room,to=nbr(from,d);
@@ -767,6 +768,7 @@ function gameUpdate(dt){
  if(GM.shake>0&&!GM.tun)GM.shake=0;
  invUpdate(dt);
  if(MAP.on){mapUpdate(dt);return}
+ if(GM.room==='t7'&&(S.done?.t7||S.hint==='m8')&&(KP.KeyD||KP.ArrowRight)&&!GM.busy&&!DLG.on&&!GM.mg&&!GM.pulse&&!GM.tun&&!GM.npcs.some(n=>n.walk)){GM.noInput=false;GM.stay=false;travel('D');return}
  const free=!GM.noInput&&!GM.busy&&!DLG.on&&!GM.mg&&!GM.pulse;
  if(!GM.pulse&&!GM.fact)GM.cam+=(clamp((M.x/W)*64,0,64)-GM.cam)*Math.min(1,dt*4);
  if(GM.fact)factoryUpd(dt);
@@ -1136,7 +1138,7 @@ async function st_lower(){
   for(;;){const r=await runMG(mkSensor());if(r)break;await say('lena','Ещё раз. Датчики не любят спешки... и промахов.','Once more. Sensors dislike haste... and misses.')}
   await say('lena','Реакция — на уровне. Чувствительность растёт. Интересно, куда это ведёт.','Reaction — excellent. Sensitivity keeps growing. I wonder where it leads.','h');
   await say('lena','Остался корпус M8 — Виктор. Это направо от коридора B.','One block left — M8, Viktor. To the right of corridor B.');
-  await npcOut(['lena'],-1);S.done.t7=1;S.rev.add('m8');S.hint='m8';setTask('M8: из T7 направо (D) в коридор B, затем ещё D. Z — скан','M8: from T7, D right to corridor B, then D again. Z — scan');unlock();saveGame()}
+  await npcOut(['lena'],-1);S.done.t7=1;S.lowerOpen=true;S.rev.add('cor2');S.scan.add('cor2');S.rev.add('m8');S.hint='m8';setTask('M8: из T7 направо (D) в коридор B, затем ещё D. Z — скан','M8: from T7, D right to corridor B, then D again. Z — scan');unlock();saveGame()}
  if(!S.done.m8){S.pres.m8=[['viktor',100,196]];await arriveAt('m8');lock();setTask(null);
   await say('viktor','Виктор, корпус M8. Последний на сегодня. Тест тактильных пластин — у тебя два манипулятора, верно?','Viktor, block M8. The last one today. Tactile pad test — you have two manipulators, right?');
   await say('viktor','Нажми F, выпусти их и коснись загоревшихся пластин ЛКМ. Восемь касаний.','Press F, deploy them and touch the lit pads with LMB. Eight touches.');
