@@ -675,9 +675,10 @@ async function travel(d){
  if(!S.travelOK){toast('Пока рано перемещаться.','Too early to move.');return}
  const from=GM.room,to=nbr(from,d);
  if(!to){SFX.fail();toast('В этом направлении нет проводов.','No wires in that direction.');return}
- const locked=isLocked(to);
- if(!locked&&!S.rev.has(to)){SFX.fail();toast('Этот путь пока неизвестен.','This path is not known yet.');return}
- if(!locked&&!S.scan.has(to)&&!S.serverOwned){SFX.fail();toast('Нет данных о точке назначения. Просканируй её на карте (Z).','No data on destination. Scan it on the map (Z).');return}
+ const backToCorridor=to==='cor2'&&from!=='cor1';
+ const locked=isLocked(to)&&!backToCorridor;
+ if(!locked&&!backToCorridor&&!S.rev.has(to)){SFX.fail();toast('Этот путь пока неизвестен.','This path is not known yet.');return}
+ if(!locked&&!backToCorridor&&!S.scan.has(to)&&!S.serverOwned){SFX.fail();toast('Нет данных о точке назначения. Просканируй её на карте (Z).','No data on destination. Scan it on the map (Z).');return}
  const id=RUN;S.manipOpen=false;GM.busy=true;GM.screen==='off'&&(GM.screen='on');SFX.zap();GM.pulse={d,s:0};SFX.crack(6);
  await new Promise(r=>{GM.pulseRes=()=>{if(id===RUN)r()}});GM.pulse=null;
  GM.tun={d,s:0,len:1100,fail:locked,cut:false,alarmT:0,sp:[],done:null};SFX.crack(10);
@@ -1126,7 +1127,7 @@ async function st_lower(){
   for(;;){const r=await runMG(mkSensor());if(r)break;await say('lena','Ещё раз. Датчики не любят спешки... и промахов.','Once more. Sensors dislike haste... and misses.')}
   await say('lena','Реакция — на уровне. Чувствительность растёт. Интересно, куда это ведёт.','Reaction — excellent. Sensitivity keeps growing. I wonder where it leads.','h');
   await say('lena','Остался корпус M8 — Виктор. Это направо от коридора B.','One block left — M8, Viktor. To the right of corridor B.');
-  await npcOut(['lena'],-1);S.done.t7=1;S.rev.add('m8');S.hint='m8';setTask('Корпус M8: коридор B, затем D. Z — скан','Block M8: corridor B, then D. Z — scan');unlock();saveGame()}
+  await npcOut(['lena'],-1);S.done.t7=1;S.rev.add('m8');S.hint='m8';setTask('M8: из T7 направо (D) в коридор B, затем ещё D. Z — скан','M8: from T7, D right to corridor B, then D again. Z — scan');unlock();saveGame()}
  if(!S.done.m8){S.pres.m8=[['viktor',100,196]];await arriveAt('m8');lock();setTask(null);
   await say('viktor','Виктор, корпус M8. Последний на сегодня. Тест тактильных пластин — у тебя два манипулятора, верно?','Viktor, block M8. The last one today. Tactile pad test — you have two manipulators, right?');
   await say('viktor','Нажми F, выпусти их и коснись загоревшихся пластин ЛКМ. Восемь касаний.','Press F, deploy them and touch the lit pads with LMB. Eight touches.');
