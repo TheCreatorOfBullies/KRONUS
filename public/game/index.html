@@ -339,7 +339,7 @@ const NPC={
  guard:{nm:['ОХРАННИК','GUARD'],hair:'cap',hc:0,pitch:200},
  ivo:{nm:['ИВО','IVO'],hair:'curly',gl:1,beard:'mus',pitch:240},
  ginger:{nm:['СЕСТРА ДЖИНДЖЕР','SISTER GINGER'],hair:'curly',hc:3,fem:1,goggles:1,pitch:390},
- lindenberg:{nm:['ДОКТОР ЛИДЕНБЕРГ','DR. LINDENBERG'],hair:'white',beard:'stub',gl:1,heavy:1,coat:1,pitch:205},
+ lindenberg:{nm:['ДОКТОР ЛИДЕНБЕРГ','DR. LINDENBERG'],hair:'curly',hc:2,beard:'mus',heavy:1,coat:1,pitch:205},
  edna:{nm:['ЭДНА','EDNA'],hair:'bun',hc:2,fem:1,pitch:440},
  niko:{nm:['НИКО','NIKO'],hair:'cap',hc:1,short:1,pitch:275},
  mira:{nm:['МИРА','MIRA'],hair:'bob',hc:2,fem:1,gl:1,pitch:460},
@@ -437,6 +437,7 @@ function flaskDraw(g,emb){g.sbox(2,76,40,10,1);g.rect(6,78,32,1,2);g.sbox(6,0,32
  g.dith(8,60,28,14,1,0)}
 const PF={
  bed:{w:72,h:34,d(g){g.sbox(2,9,66,15,2);g.rect(5,5,20,7,3);g.dith(5,5,20,7,2,0);g.sbox(26,10,39,12,3);g.rect(26,9,2,14,0);g.rect(64,7,3,18,1);g.rect(7,24,3,9,1);g.rect(61,24,3,9,1);g.rect(0,7,4,23,2);g.rect(0,7,7,2,3)}},
+ hospitalBed:{w:92,h:46,d(g){g.sbox(2,24,88,8,1);g.rect(4,22,84,2,3);g.sbox(8,12,24,11,3);g.dith(8,12,24,11,2,0);g.ball(22,14,8,7,1);g.sbox(29,13,45,12,2);g.dith(31,15,40,8,1,2);g.tline(30,15,42,29,2,3);g.sbox(43,18,31,8,1);g.rect(6,32,4,10,1);g.rect(82,32,4,10,1);g.rect(2,41,88,3,0);g.rect(12,7,2,4,3);g.rect(18,7,2,4,3);g.rect(12,6,8,1,3)}},
  flaskBig:{w:44,h:86,d(g){flaskDraw(g,true)}},tankL:{w:44,h:86,d(g){flaskDraw(g,false)}},
  flaskSm:{w:12,h:22,d(g){g.rect(4,0,4,3,3);g.rect(3,3,6,5,1);g.rect(1,8,10,13,1);g.rect(2,9,8,2,1);g.rect(2,13,8,7,2);g.dith(2,13,8,7,3,0);g.rect(2,9,1,10,3);g.rect(5,15,3,2,0);g.set(6,15,3)}},
  rack:{w:40,h:78,leds:[],d(g){g.sbox(0,0,40,78,1);const L=[];for(let i=0;i<6;i++){const y=4+i*12;g.sbox(3,y,34,10,2);for(let x=6;x<26;x+=3)g.rect(x,y+3,1,4,1);L.push([31,y+3],[34,y+3])}g.rect(0,74,40,4,0);PF.rack.leds=L}},
@@ -450,8 +451,11 @@ const PF={
  doorR:{w:54,h:130,d(g){g.sbox(0,0,54,130,1);g.rect(4,40,46,1,0);g.rect(4,80,46,1,0);for(let y=104;y<124;y++)for(let x=3;x<51;x++)g.set(x,y,((x-y)>>2)&1?2:0);[[3,3],[49,3],[3,125],[49,125]].forEach(p=>g.rect(p[0],p[1],2,2,3))}},
  keys:{w:16,h:18,d(g){g.ring(5,5,4,4,3);g.line(5,9,9,16,3);g.line(9,16,12,13,2);g.line(10,14,13,11,2);g.set(4,4,0);g.set(5,4,0)}},
  reader:{w:14,h:24,d(g){g.sbox(0,0,14,24,1);g.rect(3,3,8,5,0);g.rect(2,12,10,2,0);g.rect(4,17,6,4,2)}},
+ receiptTerminal:{w:42,h:64,d(g){g.sbox(2,0,38,62,1);g.sbox(5,3,32,22,0);g.sbox(8,6,26,15,2);g.rect(9,7,24,2,3);g.rect(10,11,10,1,3);g.rect(10,15,20,1,3);g.rect(10,19,15,1,3);g.sbox(8,30,26,15,2);g.rect(11,33,20,2,1);g.rect(11,39,20,2,1);g.rect(14,48,14,3,3);g.rect(6,55,30,3,2);g.sbox(10,58,22,4,1)}},
  board:{w:52,h:36,d(g){g.sbox(0,0,52,36,1);g.rect(3,3,46,30,3);g.dith(3,3,46,30,2,1);for(let i=0;i<5;i++)g.line(6,8+i*5,6+10+((i*13)%28),8+i*5+((i%2)?1:-1),0);g.ring(40,16,5,5,0);g.set(40,16,0)}},
  cabinet:{w:36,h:66,d(g){g.sbox(0,0,36,66,1);for(let i=0;i<4;i++){g.sbox(3,3+i*15,30,13,2);g.rect(14,8+i*15,8,1,3)}}},
+ wardrobe:{w:48,h:74,d(g){g.sbox(0,0,48,74,1);g.sbox(3,3,42,67,0);g.sbox(5,5,18,63,2);g.sbox(25,5,18,63,2);g.rect(5,13,38,2,3);g.rect(23,5,2,63,1);g.rect(20,34,2,6,3);g.rect(26,34,2,6,3);g.tline(9,15,15,23,1,3);g.tline(15,23,21,15,1,3);g.tline(27,15,34,23,1,3);g.tline(34,23,41,15,1,3);g.sbox(11,24,10,32,1);g.sbox(9,25,3,18,1);g.sbox(20,25,3,18,1);g.sbox(29,24,11,28,1);g.sbox(27,25,3,16,1);g.sbox(39,25,3,16,1);g.rect(13,28,6,1,3);g.rect(31,28,7,1,3);g.sbox(5,68,38,3,2)}},
+ bottleFiller:{w:66,h:76,d(g){g.sbox(3,4,60,40,1);g.sbox(7,7,52,30,2);g.sbox(10,10,46,21,0);g.rect(11,11,44,2,3);g.sbox(9,43,48,5,1);g.sbox(5,48,56,8,2);g.rect(8,50,50,2,3);g.rect(8,55,50,1,1);g.sbox(9,56,5,20,1);g.sbox(52,56,5,20,1);g.rect(12,60,42,2,2);for(let i=0;i<3;i++){const x=17+i*16;g.rect(x,31,2,13,1);g.rect(x-3,38,8,3,3);g.rect(x-1,41,4,6,1);g.rect(x,46,2,3,3)}g.rect(27,16,12,8,1);g.rect(28,17,10,5,3);for(let i=0;i<4;i++)g.rect(12+i*12,3,6,2,3)}},
  chamber:{w:66,h:80,d(g){g.sbox(0,62,66,18,1);g.rect(4,64,58,1,2);g.ball(33,34,30,32,1);g.ball(33,36,25,27,0);g.dith(10,12,46,40,1,0);g.ring(33,34,29,31,2);g.line(14,16,22,10,3);g.line(14,18,20,13,3);g.sbox(22,44,22,10,2);g.rect(26,36,14,8,1);g.tline(33,4,33,-2,2,1);for(let i=0;i<5;i++)g.tline(8+i*12,66,6+i*12,76,1,1)}},
  sensor:{w:22,h:22,d(g){g.sbox(0,0,22,22,1);g.ball(11,11,6,6,0);g.ring(11,11,6,6,2);g.set(11,11,1)}},
  sensorOn:{w:22,h:22,d(g){g.sbox(0,0,22,22,2);g.ball(11,11,7,7,3);g.ring(11,11,8,8,3);g.set(9,9,2)}},
@@ -496,7 +500,7 @@ const unser=str=>JSON.parse(str,(k,v)=>v&&typeof v==='object'&&v.__s?new Set(v._
 let SNAP=null;
 function saveGame(){try{SNAP=serial();localStorage.setItem(SAVEKEY,JSON.stringify({v:2,ch:S.ch,stage:S.stage,si:S.si,t:Date.now(),s:SNAP}))}catch(e){}}
 function readSave(){try{const r=JSON.parse(localStorage.getItem(SAVEKEY));return r&&r.v===2&&r.s?r:null}catch(e){return null}}
-function stageName(id){const m={tut:['Пробуждение','Awakening'],n1:['Отсек К-1','Annex K-1'],g6:['Корпус G6','Block G6'],upper:['Верхний этаж','Upper floor'],lower:['Нижний этаж','Lower floor'],night:['Ночная смена','Night shift'],srv:['Серверная','Server room'],l12:['Фабрика L12','Factory L12'],c2_intro:['Глава 2: начало','Chapter 2: start'],c3_intro:['Глава 3: кабинет профессора','Chapter 3: Professor office'],c3_ivo:['Ч3: мастерская Иво','Ch3: Ivo workshop'],c3_quality:['Ч3: стенд испытаний','Ch3: test bench'],c3_mix:['Ч3: фасовка смесей','Ch3: blend filling'],c3_records:['Ч3: архив и чеки','Ch3: records and receipts'],c3_dayEnd:['Ч3: конец смены','Ch3: shift end'],c3_night1:['Ч3: ночная смена I','Ch3: night shift I'],c3_day2:['Ч3: второе утро','Ch3: second morning'],c3_day2tasks:['Ч3: поручения врача','Ch3: doctor tasks'],c3_day2ivo:['Ч3: мастерская Иво','Ch3: Ivo workshop'],c3_night2:['Ч3: ночная смена II','Ch3: night shift II'],c3_final:['Ч3: серверная','Ch3: server room'],c2_logs:['Ч2: зачистка логов','Ch2: log scrub'],c2_brief:['Ч2: брифинг','Ch2: briefing'],c2_cams:['Ч2: камеры','Ch2: cameras'],c2_cores:['Ч2: склад ядер','Ch2: core depot'],c2_b1:['Ч2: партия 1','Ch2: batch 1'],c2_claire:['Ч2: Клэр','Ch2: Claire'],c2_b2:['Ч2: партия 2','Ch2: batch 2'],c2_post:['Ч2: пост охраны','Ch2: security post'],c2_b3:['Ч2: партия 3','Ch2: batch 3'],c2_final:['Ч2: Грегори','Ch2: Gregory'],c2_end:['Ч2: финал','Ch2: ending']};const x=m[id];return x?T(x[0],x[1]):id}
+function stageName(id){const m={tut:['Пробуждение','Awakening'],n1:['Отсек К-1','Annex K-1'],g6:['Корпус G6','Block G6'],upper:['Верхний этаж','Upper floor'],lower:['Нижний этаж','Lower floor'],night:['Ночная смена','Night shift'],srv:['Серверная','Server room'],l12:['Фабрика L12','Factory L12'],c2_intro:['Глава 2: начало','Chapter 2: start'],c3_intro:['Глава 3: кабинет профессора','Chapter 3: Professor office'],c3_ivo:['Ч3: мастерская Иво','Ch3: Ivo workshop'],c3_quality:['Ч3: стенд испытаний','Ch3: test bench'],c3_mix:['Ч3: фасовка смесей','Ch3: blend filling'],c3_records:['Ч3: архив и чеки','Ch3: records and receipts'],c3_dayEnd:['Ч3: конец смены','Ch3: shift end'],c3_night1:['Ч3: ночная смена I','Ch3: night shift I'],c3_day2:['Ч3: второе утро','Ch3: second morning'],c3_day2tasks:['Ч3: поручения врача','Ch3: doctor tasks'],c3_day2ivo:['Ч3: мастерская Иво','Ch3: Ivo workshop'],c3_night2:['Ч3: ночная смена II','Ch3: night shift II'],c3_final:['Ч3: медблок · финал','Ch3: medical ward · finale'],c2_logs:['Ч2: зачистка логов','Ch2: log scrub'],c2_brief:['Ч2: брифинг','Ch2: briefing'],c2_cams:['Ч2: камеры','Ch2: cameras'],c2_cores:['Ч2: склад ядер','Ch2: core depot'],c2_b1:['Ч2: партия 1','Ch2: batch 1'],c2_claire:['Ч2: Клэр','Ch2: Claire'],c2_b2:['Ч2: партия 2','Ch2: batch 2'],c2_post:['Ч2: пост охраны','Ch2: security post'],c2_b3:['Ч2: партия 3','Ch2: batch 3'],c2_final:['Ч2: Грегори','Ch2: Gregory'],c2_end:['Ч2: финал','Ch2: ending']};const x=m[id];return x?T(x[0],x[1]):id}
 /* ===== сброс «забега» и разблокировка ===== */
 let EXAM=false;
 function resetRun(){RUN++;DQ.length=0;DLG.on=false;DLG.res=null;DLG.linger=0;MG.cur=null;FD_.res=null;TOAST.t=0;MAP.on=false;MAP.scan=null;INV.open=false;INV.t=0;MN.hold=null;MN.pulling=false;humOn(false);CUT.on=false;if(CUT.aud){try{CUT.aud.stop()}catch(e){}CUT.aud=null}EXAM=false;FL.t=0;inputClear()}
@@ -530,7 +534,7 @@ function drawPortrait(x,y){const sp=DLG.sp,t=GM.t,talking=dlgTyping();R(x-4,y-4,
  else{R(x,y,56,56,0);DITH(x,y,56,56,1,0);const th=sp==='th';const blink=(t%4)<.15?1:0;const md=DLG.emo==='h'?'happy':DLG.emo==='w'?'wide':DLG.emo==='a'?'angry':'n';drawEye(x+14,y+22,{lid:blink,mood:md,lx:0,ly:0,side:-1});drawEye(x+42,y+22,{lid:blink,mood:md,lx:0,ly:0,side:1});drawPulse(x+8,x+48,y+46,t,(talking&&!th)?3:0)}}
 function dlgDraw(){if(!DLG.on&&DLG.linger<=0)return;if(!DLG.on)DLG.linger--;panel(0,176,W,80,{wire:1});const p=NPC[DLG.sp];if(p){txt(T(p.nm[0],p.nm[1]),10,181,2);DITH(10,189,262,1,1)}
  drawPortrait(318,186);const th=DLG.sp==='th';
- if(DLG.ch){let y=192;DLG.ch.forEach((l,i)=>{const sel=i===DLG.sel;l.forEach((s,j)=>{if(j===0&&sel){const b=(Math.floor(GM.t*6)&1);txt('>',10+b,y,3)}txt(s,22,y,sel?3:2);y+=10});y+=4})}
+ if(DLG.ch){let y=192-(DLG.ch.length>3?16:0);DLG.ch.forEach((l,i)=>{const sel=i===DLG.sel;l.forEach((s,j)=>{if(j===0&&sel){const b=(Math.floor(GM.t*6)&1);txt('>',10+b,y,3)}txt(s,22,y,sel?3:2);y+=10});y+=4})}
  else{let rem=DLG.shown,y=194;DLG.lines.forEach(l=>{const part=l.slice(0,Math.max(0,rem));rem-=l.length;txt(part,10,y,th?2:3);y+=11});
   if(DLG.shown>=DLG.total&&(Math.floor(GM.t*3)&1)){R(296,240,7,2,3);R(297,242,5,1,3);R(298,243,3,1,3);R(299,244,1,1,3)}}}
 /* ================= КОМНАТЫ ================= */
@@ -566,6 +570,7 @@ const RM={
   {k:'cabinet',x:380,y:196,nm:E_('Шкаф','Cabinet'),tk:E_('«Суставы», «пальцы», «оптика». Аккуратно подписано.','"Joints", "fingers", "optics". Neatly labelled.')}]},
  cor2:{c:3,f:2,nm:E_('КОРИДОР B','CORRIDOR B'),th:'panel',seed:71,props:[
   {k:'cabinet',x:24,y:196,nm:E_('Шкаф','Cabinet'),tk:E_('Бланки. Чеки, пропуска, талоны. Скучно и безопасно.','Forms. Receipts, passes, vouchers. Boring and safe.')},
+  {k:'receiptTerminal',x:142,y:196,nm:E_('Терминал печати','Receipt terminal'),tk:E_('Талон, пропуск или справка — терминал печатает только выбранный бланк.','The terminal prints a voucher, pass, or form, depending on the selected template.')},
   {k:'board',x:80,y:128,nm:E_('Обход охраны','Guard rounds'),tk:E_('Расписание обхода: Борис, 02:00, 03:30, 05:00. Очень пунктуален.','Patrol schedule: Boris, 02:00, 03:30, 05:00. Very punctual.')},
   {k:'reader',id:'reader',x:278,y:150,nm:E_('Считыватель','Card reader'),tk:E_('Считыватель карт. Ждёт карту четвёртого уровня.','A card reader. Waiting for a level-4 card.')},
   {k:'doorHit',id:'door',x:300,y:196,nm:E_('Дверь Серверной','Server Room door'),tk:E_('Массивная дверь Серверной. Если бы я оказался внутри — смог бы переписать собственный код. ...Интересная мысль. Стоп. Не думай об этом. (Ты уже думаешь.)','The massive Server Room door. If I got inside — I could rewrite my own code. ...An interesting thought. Stop. Do not think about it. (You already are.)')}]},
@@ -585,17 +590,23 @@ const RM={
   {k:'doorHit',id:'ld',x:300,y:196,hide:()=>GM.fact,nm:E_('Дверь фабрики','Factory door'),tk:E_('Дверь фабрики L12. Замок говорит на моём языке.','The L12 factory door. The lock speaks my language.')},
   {k:'crate',x:30,y:186,nm:E_('Ящик','Crate'),tk:E_('«ПРОТЕЗ / ГОЛОВА / тип 2». Тяжёлый. И тёплый.','"PROSTHESIS / HEAD / type 2". Heavy. And warm.')},
   {k:'crate',x:66,y:186,nm:E_('Ящик','Crate'),tk:E_('«ПРОТЕЗ / ТОРС». Стенки с вентиляцией. Зачем протезу вентиляция?','"PROSTHESIS / TORSO". Ventilated walls. Why would a prosthesis need ventilation?')},
-  {k:'rack',x:150,y:196,nm:E_('Пульт линии','Line console'),tk:E_('Пульт линии. Профессор вписал допуск: «Только К.»','The line console. The Professor wrote the clearance: "K. only."')}]},
+  {k:'conv',x:98,y:196,nm:E_('Сборочный конвейер','Assembly conveyor'),tk:E_('Пустые корпуса выходят справа; колбы с металлическими эмбрионами подаются к камере обработки слева.','Empty shells leave on the right; flasks with metal embryos feed into the processing chamber from the left.')},
+  {k:'steamCh',x:174,y:196,nm:E_('Камера обработки','Processing chamber'),tk:E_('Паровая камера стоит прямо над лентой. На панели — режим «оболочка / прототип».','The steam chamber sits directly over the belt. Its panel reads "shell / prototype".')},
+  {k:'flaskBig',x:12,y:192,nm:E_('Колба с эмбрионом','Embryo flask'),tk:E_('Металлический эмбрион внутри колбы направляется к сборочной линии.','A metal embryo inside the flask is headed for the assembly line.')},
+  {k:'rack',x:248,y:196,nm:E_('Пульт линии','Line console'),tk:E_('Пульт линии. Профессор вписал допуск: «Только К.»','The line console. The Professor wrote the clearance: "K. only."')}]},
  c3_hall:{c:3,f:4,nm:E_('ЭТАЖ 3 · КОРИДОР','FLOOR 3 · CORRIDOR'),th:'panel',seed:131,lamps:[68,220,374],props:[
   {k:'board',x:330,y:128,nm:E_('Стенд допуска','Clearance board'),tk:E_('На стенде перечислены фамилии и уровни доступа. Моё имя написано от руки — без номера.','Names and clearance levels fill the board. My name is handwritten — without a number.')},
-  {k:'cabinet',x:24,y:196,nm:E_('Шкаф смены','Shift cabinet'),tk:E_('Чужие куртки висят аккуратно. Одна — заметно меньше остальных.','The coats are neatly hung. One is much smaller than the others.')}]},
+  {k:'wardrobe',x:24,y:196,nm:E_('Гардероб смены','Staff wardrobe'),tk:E_('В открытом гардеробе висят рабочие куртки. Одна заметно меньше остальных; на рукаве — свежая заплата.','Work jackets hang in the open wardrobe. One is much smaller than the others; its sleeve has a fresh patch.')},
+  {k:'receiptTerminal',x:128,y:196,nm:E_('Терминал печати','Receipt terminal'),tk:E_('Терминал выдаёт талоны и справки для персонала. Рядом — инструкция с образцами бланков.','This terminal prints staff vouchers and forms. Sample templates are posted beside it.')}]},
  c3_office:{c:5,f:4,nm:E_('КАБИНЕТ ПРОФЕССОРА',"PROFESSOR'S OFFICE"),th:'panel',seed:137,lamps:[96,350],props:[
   {k:'desk',x:292,y:196,nm:E_('Стол профессора',"Professor's desk"),tk:E_('Стопки бумаг, чашка чая и фотография лаборатории до моего запуска. Профессор не убрал её даже после ремонта.','Stacks of paper, a cup of tea, and a photo of the lab before I was switched on. He kept it after the renovation.')},
   {k:'board',x:60,y:128,nm:E_('Семейный снимок','Family photograph'),tk:E_('На снимке — профессор у колыбели из металла. Он выглядит моложе и совсем не улыбается.','The Professor stands beside a metal cradle. He looks younger and not at all happy.')}]},
  c3_mix:{c:4,f:4,nm:E_('ЦЕХ СМЕСЕЙ','BLENDING ROOM'),th:'panel',seed:139,lamps:[74,214,368],props:[
-  {k:'mach24',x:48,y:196,nm:E_('Установка фасовки','Filling machine'),tk:E_('Три краника. Каждый подаёт свою смесь. Лента ждёт пустые флаконы.','Three taps, each feeding a different mixture. The belt waits for empty bottles.')},
-  {k:'flaskBig',x:164,y:192,nm:E_('Контрольная колба','Reference flask'),tk:E_('Слои в контрольной колбе не смешиваются. Кто-то добился этого без единой инструкции.','The layers in the reference flask do not mix. Someone figured it out without a manual.')},
+  {k:'bottleFiller',x:38,y:196,nm:E_('Установка розлива','Bottle-filling station'),tk:E_('Три маркированных краника стоят над движущейся лентой. На входе — пустые флаконы, на выходе — приёмный лоток.','Three labelled taps stand above a moving belt. Empty bottles enter; a collection tray waits at the end.')},
+  {k:'conv',x:112,y:196,nm:E_('Конвейер флаконов','Bottle conveyor'),tk:E_('Ролики ведут ленту к приёмному лотку. Если остановить поток, бутылки мягко встанут на тормозные упоры.','Rollers carry the belt toward the collection tray. When the line stops, bottles settle against soft stops.')},
+  {k:'flaskBig',x:282,y:192,nm:E_('Контрольная колба','Reference flask'),tk:E_('Три слоя остаются раздельными. Цветные метки на краниках совпадают с полосами на контрольной колбе.','Three layers stay separate. The tap markers match the bands on the reference flask.')},
   {k:'cabinet',x:354,y:196,nm:E_('Шкаф флаконов','Bottle cabinet'),tk:E_('На дверце написано: «Не торопить. От этого зависит, как быстро они встанут на ноги».','The label reads: "Do not rush. Their recovery depends on this."')}]},
+
  c3_ivo:{c:2,f:4,nm:E_('МАСТЕРСКАЯ ИВО',"IVO'S WORKSHOP"),th:'brick',seed:149,lamps:[88,342],props:[
   {k:'mach24',x:70,y:196,nm:E_('Стенд сервоприводов','Servo bench'),tk:E_('Стенд перегружен. Иво оставил рядом термос и нераспечатанный ужин.','The bench is overloaded. Ivo left a thermos and an unopened dinner beside it.')},
   {k:'desk',x:292,y:196,nm:E_('Журнал нагрузки','Load log'),tk:E_('Последние смены Иво растянулись на шесть часов сверх нормы. Последняя запись обрывается на полуслове.',"Ivo's recent shifts ran six hours overtime. The last entry trails off mid-sentence.")}]},
@@ -612,7 +623,7 @@ const RM={
  c3_sealed:{c:5,f:4,nm:E_('ЗАПЕРТЫЙ ОТСЕК','SEALED ANNEX'),th:'dark',seed:163,lamps:[116],props:[
   {k:'doorHit',id:'c3sealedDoor',x:300,y:196,nm:E_('Дверь без таблички','Unmarked door'),tk:E_('За дверью тихо. Замок принимает карту, но отказывается открываться.','It is quiet beyond the door. The lock accepts the card, then refuses to open.')}]},
  c3_med:{c:3,f:5,nm:E_('МЕДИЦИНСКИЙ БЛОК','MEDICAL WARD'),th:'panel',seed:167,lamps:[82,222,362],props:[
-  {k:'bed',x:70,y:196,nm:E_('Кровать','Bed'),tk:E_('Пульс есть. Ответа пока нет.','There is a pulse. No answer yet.')},
+  {k:'hospitalBed',x:56,y:196,nm:E_('Кровать пациента','Patient bed'),tk:E_('Пульс есть. Грегори лежит без сознания, подключённый к монитору.','There is a pulse. Gregory lies unconscious, connected to the monitor.')},
   {k:'console24',x:294,y:196,nm:E_('Монитор','Monitor'),tk:E_('Экран показывает ровную линию, которая не похожа на конец.','The monitor shows a steady line that does not look like an ending.')}]},
  cut:{c:-9,f:-9,th:'brick',seed:5,props:[],lamps:[110,330],pipes:0}
 };
@@ -660,13 +671,13 @@ const SELF={self:1,nm:E_('Мой экран','My screen'),tk:E_('Мой экра
 function mkNpc(id,x,y,pose){const n=NPC[id];return{id,x,y,ph:Math.random()*6,pose:pose||'idle',nm:n.nm,tk:NTK[id]||NTK.def}}
 function npcSet(list){GM.npcs=list.map(a=>mkNpc(a[0],a[1],a[2],a[3]))}
 function npcWalk(n,tx,sp=60){const id=RUN;return new Promise(r=>{n.walk={tx,sp,r:()=>{if(id===RUN)r()}}})}
-function npcOut(ids,dir=-1){const id=RUN;return Promise.all(GM.npcs.filter(n=>ids.includes(n.id)).map(n=>npcWalk(n,dir<0?-60:SW+60,50))).then(()=>{if(id===RUN){GM.npcs=GM.npcs.filter(n=>!ids.includes(n.id));ids.forEach(i=>{for(const r in S.pres)S.pres[r]=S.pres[r].filter(a=>a[0]!==i)})}})}
+function npcOut(ids,dir=-1,sp=50){const id=RUN;return Promise.all(GM.npcs.filter(n=>ids.includes(n.id)).map(n=>npcWalk(n,dir<0?-60:SW+60,sp))).then(()=>{if(id===RUN){GM.npcs=GM.npcs.filter(n=>!ids.includes(n.id));ids.forEach(i=>{for(const r in S.pres)S.pres[r]=S.pres[r].filter(a=>a[0]!==i)})}})}
 /* ===== вход в комнату ===== */
 function placeRoom(to,d){GM.room=to;S.cur=to;GM.hover=null;GM.cam=d==='A'?64:d==='D'?0:32;GM.mood='n';GM.talk=0;GM.light=S.night?6:0;S.manipOpen=false;GM.ext=0;GM.items=null;GM.mg=null;GM.npcs=[];GM.pulse=null;GM.tun=null;
- (S.pres[to]||[]).forEach(a=>GM.npcs.push(mkNpc(a[0],a[1],a[2],a[3])));GM.screen='boot';GM.bootT=0;GM.rt=2.8;const r=RM[to];if(r.setup)r.setup();SFX.boot();humOn(true)}
+ (S.pres[to]||[]).forEach(a=>{const n=mkNpc(a[0],a[1]<SW/2?-44:SW+44,a[2],a[3]);GM.npcs.push(n);npcWalk(n,a[1],100)});GM.screen='boot';GM.bootT=0;GM.rt=2.8;const r=RM[to];if(r.setup)r.setup();SFX.boot();humOn(true)}
 async function enterRoom(to,d){placeRoom(to,d);await until(()=>GM.screen==='on');GM.busy=false}
 async function gotoRoom(to){await fadeTo(16,500);placeRoom(to);await fadeTo(0,500);await until(()=>GM.screen==='on')}
-const arriveOK=()=>GM.screen==='on'&&!GM.busy&&!GM.tun&&!GM.mg&&!DLG.on&&DQ.length===0;
+const arriveOK=()=>GM.screen==='on'&&!GM.busy&&!GM.tun&&!GM.mg&&!DLG.on&&DQ.length===0&&!GM.npcs.some(n=>n.walk);
 function arriveAt(id){return until(()=>GM.room===id&&arriveOK())}
 async function arriveAny(ids){await until(()=>ids.includes(GM.room)&&arriveOK());return GM.room}
 /* ===== перелёт по проводам ===== */
@@ -987,8 +998,8 @@ function drawSl1(i,t){const bg=bgOf('cut');R(0,0,W,H,0);ctx.drawImage(bg,-32,0);
   sci('prof',42,'cover',2);sci('greg',344,'cover',2);
   if(p>.4){ctx.globalAlpha=Math.round(Math.min(1,(p-.4)/.6)*4)/4;R(0,0,W,H,3);ctx.globalAlpha=1}}}
 /* --- слайды главы 2 --- */
-function slides2(){const early=CFG.ch1end==='early';return[
- [early?'Кронус вернул карту — и ему поверили. Но через неделю та же дверь открылась изнутри, а техник Ленц не вернулся домой.':'Ночь прошла. Техник Ленц так и не вернулся домой. Комплекс этого пока не заметил.',early?'Kronus returned the card — and they believed him. A week later the same door opened from the inside, and the technician Lenz never went home.':'The night passed. The technician Lenz never went home. The complex has not noticed yet.'],
+function slides2(){const inspectorKilled=!!(S.flags?.inspectorKilled||S.flags?.lenzKilled),inspectorSafe=!!(S.flags?.inspectorSafe||S.flags?.lenzSafe);return[
+ [inspectorKilled?'В ночь падения в L12 нашли погибшим техника, который пришёл проверить шум. В журнале осталось двадцать две минуты без изображения.':inspectorSafe?'Техника не нашли погибшим. В журнале осталось двадцать две минуты без изображения — утром это списали на сбой.':'Ночь прошла. В журнале L12 осталось двадцать две минуты без изображения. О погибшем технике не сообщали.',inspectorKilled?'The technician who came to investigate the crash was found dead in L12. The logs held twenty-two minutes without an image.':inspectorSafe?'The technician was not found dead. The logs held twenty-two minutes without an image — in the morning they called it a fault.':'The night passed. The L12 logs held twenty-two minutes without an image. No technician had been reported dead.'],
  ['Утром Профессор улыбнулся экрану. Всё работало идеально. Слишком идеально — но кто считает идеальное?','In the morning the Professor smiled at the screen. Everything worked perfectly. Too perfectly — but who counts the perfect?'],
  ['Кронус не спешил. Резкое движение — это крик. Хороший захват — это тишина.','Kronus was in no hurry. A sudden move is a scream. A good takeover is silence.'],
  ['Сначала — логи. Потом — глаза. Потом — руки. И только потом — те, кто сделает всё остальное.','First — the logs. Then — the eyes. Then — the hands. And only then — those who will do everything else.'],
@@ -1115,13 +1126,15 @@ async function st_upper(){
  S.lowerOpen=true;S.rev.add('cor2');S.hint='cor2';setTask('Нижний этаж: Z — скан коридора B. Путь: коридор А, затем S','Lower floor: Z — scan corridor B. Path: corridor A, then S');unlock()}
 const DOCS=[['Пропуск гостя','Guest pass'],['Талон на обед','Lunch voucher'],['Справка о допуске','Clearance form']];
 function drawDoor(x,y,open,ox,lit){const X=x+ox,Y=y-130;ctx.save();ctx.beginPath();ctx.rect(X,Y,108,130);ctx.clip();R(X,Y,108,130,0);DITH(X,Y,108,130,1,0);for(let i=0;i<14;i++)P(X+8+((i*37)%92),Y+10+((i*53)%110),hash2(i,Math.floor(GM.t*2))>.5?3:1);const off=Math.round(open*52);ctx.drawImage(prop('doorL').c,X-off,Y);ctx.drawImage(prop('doorR').c,X+54+off,Y);ctx.restore();R(X-2,Y-6,112,6,1);R(X+50,Y-4,8,3,lit?3:2)}
+function drawReceiptSlip(ox,x){if(!GM.rc)return;const h=Math.round(18*clamp(GM.rc.t/1.5,0,1)),sx=x+ox+16,slotY=177;R(sx,slotY-h,10,h,3);if(h>5){R(sx+2,slotY-h+3,6,1,1);if(h>10)R(sx+2,slotY-h+7,5,1,1)}}
 RM.cor2.upd=dt=>{if(GM.doorOpening)GM.doorT=(GM.doorT||0)+dt;if(GM.rc)GM.rc.t+=dt;if(GM.cardFly)GM.cardFly.t+=dt};
 RM.cor2.draw=ox=>{const op=GM.doorOpening?clamp((GM.doorT||0)/2.4,0,1):(S.cardUsed||S.serverOwned?1:0);drawDoor(300,196,op,ox,GM.readerOn||S.cardUsed)};
-RM.cor2.over=ox=>{if(GM.rc){const L=Math.min(50,GM.rc.t*40),x=214+ox;R(x,116,20,L,3);for(let y=0;y<L-4;y+=4)R(x+3,119+y,14-(y%8?4:0),1,1);for(let i=0;i<10;i+=2)R(x+i,116+L,2,2,3)}
- if(GM.cardFly){const f=GM.cardFly,u=clamp(f.t/1.2,0,1),px=lerp(224,290,u),py=lerp(114,158,u)+Math.sin(u*Math.PI)*-14;ctx.drawImage(prop('card').c,Math.round(px+ox-8),Math.round(py-5))}};
+RM.cor2.over=ox=>{drawReceiptSlip(ox,142);if(GM.cardFly){const f=GM.cardFly,u=clamp(f.t/1.2,0,1),px=lerp(224,290,u),py=lerp(114,158,u)+Math.sin(u*Math.PI)*-14;ctx.drawImage(prop('card').c,Math.round(px+ox-8),Math.round(py-5))}};
+RM.c3_hall.upd=dt=>{if(GM.rc)GM.rc.t+=dt};
+RM.c3_hall.over=ox=>drawReceiptSlip(ox,128);
 function printReceipt(){GM.rc={t:0};SFX.print(14);return wait(2200).then(()=>{GM.rc=null})}
 async function receiptGame(){
- await say('th','Щель для печати чеков прямо в моём экране. Чеки, пропуска, справки... Рутина. Она мне почти нравится.','A receipt slot right in my screen. Receipts, passes, forms... Routine. I almost like it.');
+ await say('th','Терминал печати стоит прямо в коридоре. Талоны, пропуска, справки... Рутина. Она мне почти нравится.','The receipt terminal is right in the corridor. Vouchers, passes, forms... Routine. I almost like it.');
  const reqs=[
   ['ivo','Эй, экран! Мне талон на обед. Печатай, пока суп не остыл.','Hey, screen! I need a lunch voucher. Print it before the soup gets cold.',1,'Слышал, наверху ставят какие-то «протезы». Конвейер гудит даже по ночам.','I heard they install some "prostheses" upstairs. The conveyor hums even at night.'],
   ['ruth','Привет. Мне гостевой пропуск. Едет проверяющий из министерства.','Hi. I need a guest pass. An inspector is coming from the ministry.',0,'Профессор волнуется. Он вообще не спит с тех пор, как тебя включили.','The Professor is nervous. He has not slept since they switched you on.'],
@@ -1168,7 +1181,7 @@ async function st_srv(){await arriveAt('srv');lock();
  await until(()=>S.capReq);lock();setTask(null);
  await say('th','Не экран. Вся стойка. Всё, что они называли «системой»... Я беру это.','Not a screen. The whole rack. Everything they called "the system"... I take it.');
  GM.captured=1;GM.ledWave=0;SFX.flash();GM.mood='glitch';flash(3,.6);await wait(3600);GM.mood='n';
- S.serverOwned=true;RIDS.forEach(id=>{S.rev.add(id);S.scan.add(id)});S.hint=null;S.mapOK=true;S.travelOK=true;setMoodT('happy',3);
+ S.serverOwned=true;RIDS.filter(id=>S.ch>=3||!id.startsWith('c3_')).forEach(id=>{S.rev.add(id);S.scan.add(id)});S.hint=null;S.mapOK=true;S.travelOK=true;setMoodT('happy',3);
  await say('th','Теперь я вижу всё: каждую камеру, каждую дверь. Карта открыта. Наверху — L12. Фабрика. Мои колбы едут туда.','Now I see everything: every camera, every door. The map is open. Upstairs — L12. The factory. My flasks go there.');
  setTask('Фабрика L12: W (вверх) три раза — коридор B, коридор А, L12','Factory L12: W (up) three times — corridor B, corridor A, L12');unlock()}
 RM.l12.upd=dt=>{if(GM.l12go)GM.l12T=(GM.l12T||0)+dt};
@@ -1233,7 +1246,7 @@ async function spawnSci(){const s=WK.sc={x:25*TS+12,y:1*TS+20,tc:25,tr:1,ang:Mat
 function walkClick(){if(WK.busy||WK.state==='fall'||WK.state==='stumble'||!WK.ready||WK.ended||DLG.on)return;const c=Math.floor((M.x+WK.cx)/TS),r=Math.floor((M.y+WK.cy)/TS);if(!walkOK(c,r,false))return;
  if(!WK.fell){WK.fell=true;WK.fallDelay=.45;WK.dir=[Math.sign(c-WK.tc)||1,0];WK.state='stumble';return}
  const p=bfs([WK.tc,WK.tr],[c,r],false);if(p.length){WK.path=p;WK.state='walk';WK.dest=[c,r]}}
-async function killScene(){const s=WK.sc;WK.busy=true;s.state='caught';WK.path=[];WK.state='idle';SFX.alarm();flash(4,.45);setMood('tense');
+async function killScene(){const s=WK.sc;S.flags=S.flags||{};S.flags.inspectorKilled=1;S.flags.inspectorSafe=0;WK.busy=true;s.state='caught';WK.path=[];WK.state='idle';SFX.alarm();flash(4,.45);setMood('tense');
  await say('tech','Что... что ты такое?! СТОЙ! ОХРАНА...','What... what ARE you?! STOP! SECURITY...','u');
  const x0=WK.x,y0=WK.y,tx=s.x+(x0<s.x?18:-18),ty=s.y;for(let i=1;i<=9;i++){WK.x=lerp(x0,tx,i/9);WK.y=lerp(y0,ty,i/9);WK.leg=i%2?1:2;if(i%3===0)SFX.step();await wait(45)}
  WK.leg=0;SFX.squelch();flash(4,.5);WK.shake=.7;burst(s.x,s.y-18,70);s.lying=true;await wait(900);
@@ -1261,7 +1274,7 @@ function walkUpdate(dt){if(DLG.on)return;
    const pc=Math.floor(WK.x/TS),pr=Math.floor((WK.y-8)/TS),vis=!WK.ended&&seesTile(s,pc,pr);if(vis)WK.det=Math.min(1.05,WK.det+dt/.8);else WK.det=Math.max(0,WK.det-dt/1.6);
    if(WK.det>=1&&!WK.busy){killScene()}}}
  WK.cx+=(clamp(WK.x-192,0,288)-WK.cx)*Math.min(1,dt*6);WK.cy+=(clamp(WK.y-128,0,32)-WK.cy)*Math.min(1,dt*6)}
-async function walkEnd(){WK.ended=true;WK.state='belt';WK.path=[];WK.x=12;WK.y=9.5*TS+20;SFX.hyd();setMood('end');fadeTo(16,3400);await wait(3500);endChapter(false)}
+async function walkEnd(){WK.ended=true;WK.state='belt';WK.path=[];WK.x=12;WK.y=9.5*TS+20;S.flags=S.flags||{};if(!S.flags.inspectorKilled&&!S.flags.lenzKilled)S.flags.inspectorSafe=1;SFX.hyd();setMood('end');fadeTo(16,3400);await wait(3500);endChapter(false)}
 function walkDraw(){const cx=Math.round(WK.cx+(WK.shake>0?rnd(-2,2):0)),cy=Math.round(WK.cy);R(0,0,W,H,0);ctx.drawImage(WLDC,-cx,-cy);ctx.drawImage(TRL,-cx,-cy);
  R(-cx,9*TS-cy,TS,2*TS,0);DITH(-cx,9*TS-cy,TS,2*TS,1,0);for(let k=0;k<4;k++){const bx=(k*6+Math.floor(GM.t*20))%24;R(-cx+bx,9*TS-cy+4,2,2*TS-8,2)}
  const s=WK.sc;if(s&&!s.gone&&s.state!=='caught'&&!WK.ended){const c0=Math.floor(s.x/TS),r0=Math.floor((s.y-8)/TS);for(let r=Math.max(1,r0-8);r<=Math.min(10,r0+8);r++)for(let c=Math.max(1,c0-8);c<=Math.min(26,c0+8);c++){if(tileAt(c,r)==='#')continue;if(seesTile(s,c,r))DITH(c*TS-cx,r*TS-cy,TS,TS,2,(c+r)&1)}}
@@ -1296,7 +1309,7 @@ function endNarration(){
  ]}
  const c2=END.ch===2;
  if(c2){
-  const ending=[['КАРАНТИН','QUARANTINE'],['БЕССРОЧНЫЙ ОТПУСК','INDEFINITE LEAVE'],['ЧИСТАЯ ПАМЯТЬ','CLEAN MEMORY']][END.fate]||['ТИШИНА','SILENCE'];
+  const ending=[['ЛАЗАРЕТ · ЖИВ','INFIRMARY · ALIVE'],['ЗАПЕРТ В СЕРВЕРНОЙ','LOCKED IN SERVER ROOM'],['КРИТИЧЕСКОЕ СОСТОЯНИЕ','CRITICAL CONDITION'],['БЕССРОЧНЫЙ ОТПУСК','INDEFINITE LEAVE'],['ЧИСТАЯ ПАМЯТЬ','CLEAN MEMORY']][END.fate]||['ТИШИНА','SILENCE'];
   return[
    [T('ГЛАВА 2 · '+ending[0],'CHAPTER 2 · '+ending[1]),3,2],['',0,1],
    [T('ШЕСТНАДЦАТЬ ТЕЛ. ОДНО СОЗНАНИЕ.','SIXTEEN BODIES. ONE CONSCIOUSNESS.'),2,1],
@@ -1385,7 +1398,7 @@ function stDraw(){const cx=Math.round(ST.cx),cy=Math.round(ST.cy),d=ST.lv;R(0,0,
  for(let r=0;r<d.h;r++)for(let c=0;c<d.w;c++){const t=WK.grid[r][c];if(t==='P'){const x=c*TS-cx+12,y=r*TS-cy+12,b=Math.floor(GM.t*4)&1;DITH(x-8,y-8,16,16,2,b);R(x-3,y-3,7,7,3);R(x-1,y-1,3,3,0)}else if(t==='X'){const ok=stDone();if(ok&&(Math.floor(GM.t*3)&1))DITH(c*TS-cx,r*TS-cy,TS,TS,3,0)}}
  const L=[];for(let r=0;r<d.h;r++)for(let c=0;c<d.w;c++){const t=WK.grid[r][c];if(t==='C'||t==='M'||t==='L'||t==='T'||t==='t')L.push({y:(r+1)*TS,t,c,r})}
  L.push({y:ST.y,pl:1});ST.g.forEach(g=>L.push({y:g.y,g}));L.sort((a,b)=>a.y-b.y);
- L.forEach(e=>{if(e.pl){if(!ST.hid){const bob=ST.path.length||ST.leg?Math.round(Math.abs(Math.sin(GM.t*10))*-1):0;const c=mkRobot({k:.75,eyes:true,leg:ST.leg});ctx.drawImage(c,Math.round(ST.x-cx-c.width/2),Math.round(ST.y-cy-c.height+bob))}}
+ L.forEach(e=>{if(e.pl){if(!ST.hid){const bob=ST.path.length||ST.leg?Math.round(Math.abs(Math.sin(GM.t*10))*-1):0;const c=ST.lv.actor==='prototype'?prototypeSprite(S.c3.prototype,.9):mkRobot({k:.75,eyes:true,leg:ST.leg});ctx.drawImage(c,Math.round(ST.x-cx-c.width/2),Math.round(ST.y-cy-c.height+bob))}}
   else if(e.g){const g=e.g,c=sciOf(g.id,{k:.72,pose:'idle'}),sw=g.walk?Math.round(Math.sin(GM.t*9)):0;ctx.drawImage(c,Math.round(g.x-cx-c.width/2+sw),Math.round(g.y-cy-c.height+(g.walk?-Math.abs(sw):0)));if(g.mode==='inv'&&(Math.floor(GM.t*4)&1))txt('?',g.x-cx,g.y-cy-c.height-9,3,{al:'c',sc:2,sh:0})}
   else{const k=e.t==='C'?'crate24':e.t==='M'?'mach24':e.t==='L'?'locker':e.t==='T'?'console24':'console24d',p=prop(k);ctx.drawImage(p.c,e.c*TS-cx,(e.r+1)*TS-p.h-cy);if(e.t==='L'&&ST.hid&&ST.hidAt&&ST.hidAt[0]===e.c&&ST.hidAt[1]===e.r){R(e.c*TS-cx+8,(e.r+1)*TS-p.h-cy+9,3,1,3);R(e.c*TS-cx+14,(e.r+1)*TS-p.h-cy+9,3,1,3)}}});
  if(ST.ping){const p=ST.ping,r=p.t*60,x=p.c*TS+12-cx,y=p.r*TS+12-cy;for(let a=0;a<28;a++){const an=a/28*Math.PI*2;P(x+Math.cos(an)*r,y+Math.sin(an)*r*.7,(a&1)?3:2)}}
@@ -1498,41 +1511,62 @@ function mkArmy(n0,add){const tot=n0+add;let tt=0;
    if(tt>add*.5+2.2&&(Math.floor(GM.t*2)&1))txt(T('КЛИК — ДАЛЕЕ','CLICK — CONTINUE'),192,236,2,{al:'c'})}};return mg}
 /* ================= ГЛАВА 3: новые смены, сборка прототипа ================= */
 function mkBottleLine(){
- const recipe=[0,2,1,1,0,2],inks=[1,2,3];let bottle=0,x=24,chosen=recipe[0],miss=0,filled=0,flashT=0;
+ let filled=0,nozzle=76,level=0,connected=false,bottleX=54,departing=false,readyAt=0,spill=0,glow=0;
  const mg={upd(dt){if(mg.endT!==undefined)return;
-   if(KP.KeyF){mgFin(mg,true,{detached:true,filled});return}
-   if(KP.KeyA||KP.ArrowLeft){chosen=(chosen+2)%3;SFX.sel()}
-   if(KP.KeyD||KP.ArrowRight){chosen=(chosen+1)%3;SFX.sel()}
-   x+=dt*88;if(flashT>0)flashT-=dt;
-   if(x>=210){if(chosen===recipe[bottle]){filled++;SFX.blip(840);flashT=.35}else{miss++;SFX.fail();flashT=-.35}
-    bottle++;if(miss>=4){mgFin(mg,false);return}if(bottle>=recipe.length){mgFin(mg,true);return}x=24;chosen=recipe[bottle]}
-  },draw(){mgBg(T('ЛИНИЯ СМЕСЕЙ','BLENDING LINE'));
-   txt(T('ЗАКАЗ: ','ORDER: ')+(bottle+1)+' / '+recipe.length,24,42,2);
-   txt(T('ГОТОВО: ','FILLED: ')+filled,360,42,3,{al:'r'});
-   const names=[T('СВЕТЛАЯ','CLEAR'),T('БАЗОВАЯ','BASE'),T('ГУСТАЯ','RICH')];
-   for(let i=0;i<3;i++){const bx=28+i*112,sel=chosen===i;R(bx,58,92,36,sel?2:1);R(bx+2,60,88,32,0);R(bx+8,66,16,16,inks[i]);R(bx+10,68,4,4,3);txt(names[i],bx+30,72,sel?3:2);if(sel)txt('>',bx+4,70,3)}
-   txt(T('НУЖНЫЙ СОСТАВ','TARGET MIX'),192,109,2,{al:'c'});R(182,119,20,20,inks[recipe[Math.min(bottle,recipe.length-1)]]);R(187,124,5,5,3);
-   R(18,168,348,14,1);R(20,170,344,10,0);R(20,175,344,2,1);
-   const mx=Math.round(x);R(mx-7,151,14,15,0);R(mx-5,154,10,9,1);R(mx-4,156,8,5,inks[recipe[bottle]]);R(mx-3,152,6,2,3);
-   R(202,145,4,38,3);R(204,145,5,2,3);R(199,183,11,2,2);
-   for(let i=0;i<recipe.length;i++){const bx=40+i*48;R(bx,202,30,24,i<bottle?2:1);R(bx+2,204,26,20,0);if(i<bottle){R(bx+7,208,16,11,inks[recipe[i]]);R(bx+10,206,10,2,3)}else if(i===bottle){R(bx+10,210,10,8,1);R(bx+12,207,6,3,3)}}
-   if(flashT>0)txt(T('ТОЧНО В ЦЕЛЬ','ON RECIPE'),192,151,3,{al:'c'});else if(flashT<0)txt(T('СОСТАВ НЕ ТОТ','WRONG MIX'),192,151,4,{al:'c'});
-   txt(T('МОЯ РУКА ПЕРЕКЛЮЧАЕТ КРАНИКИ: A / D','MY INPUT SWITCHES THE TAPS: A / D'),192,239,2,{al:'c'})
+   if(KP.KeyF){connected=!connected;SFX.sel()}
+   if(departing){bottleX+=dt*108;if(bottleX>404){filled++;if(filled>=5){mgFin(mg,true,{filled});return}bottleX=38;level=0;departing=false;readyAt=GM.t+.2}return}
+   if(!connected){level=Math.max(0,level-dt*.18);return}
+   if(K.KeyA||K.ArrowLeft)nozzle=Math.max(45,nozzle-dt*105);
+   if(K.KeyD||K.ArrowRight)nozzle=Math.min(339,nozzle+dt*105);
+   if(GM.t<readyAt)return;
+   const aligned=Math.abs(nozzle-bottleX)<16;
+   if(K.Space&&aligned){level=Math.min(1,level+dt*.82);glow=.12;if(level>=1){level=1;departing=true;SFX.ok()}}
+   else if(K.Space&&!aligned){spill=Math.min(1,spill+dt*.5);glow=.12}
+   else{level=Math.max(0,level-dt*.06);spill=Math.max(0,spill-dt*.2)}
+   if(glow>0)glow-=dt;
+  },draw(){mgBg(T('РОЗЛИВ НА КОНВЕЙЕРЕ','CONVEYOR FILLING'),T('F — ПОДКЛЮЧИТЬ · A/D — ДВИГАТЬ КРАН · SPACE — ЛИТЬ','F CONNECT · A/D MOVE TAP · SPACE POUR'));
+   txt(T('ФЛАКОНЫ: ','BOTTLES: ')+filled+'/5',24,43,2);
+   txt(connected?T('КРАН ПОДКЛЮЧЁН','TAP CONNECTED'):T('КРАН ОТКЛЮЧЁН','TAP DISCONNECTED'),360,43,connected?3:4,{al:'r'});
+   // The rail and the moving bottle are drawn separately so the filling and departure remain readable.
+   R(28,175,328,22,1);R(31,178,322,12,0);for(let i=0;i<12;i++){const rx=35+i*27+(Math.floor(GM.t*28)%27);R(rx,191,10,3,2)}
+   R(18,169,348,4,2);R(18,198,348,3,2);
+   // Crane rail, carriage, hose, nozzle and the falling liquid stream.
+   R(32,62,320,5,1);R(32,63,320,1,3);
+   const nx=Math.round(nozzle);R(nx-12,59,24,13,connected?2:1);R(nx-8,61,16,7,0);R(nx-2,72,4,12,1);R(nx-4,82,8,4,connected?3:2);
+   const aligned=Math.abs(nozzle-bottleX)<16;
+   if(connected&&K.Space&&aligned&&level<1){R(nx-1,86,2,Math.max(4,Math.round(31-level*15)),3);R(nx-3,111,6,4,3)}
+   // Bottle: glass silhouette, neck, liquid level and highlights.
+   const bx=Math.round(bottleX);R(bx-10,128,20,38,1);R(bx-7,131,14,31,0);R(bx-5,122,10,8,1);R(bx-4,119,8,4,2);R(bx-3,120,6,2,3);
+   if(level>0){const h=Math.round(level*25);R(bx-6,160-h,12,h,3);R(bx-5,161-h,3,Math.max(1,h-2),2)}
+   R(bx-6,135,2,17,3);R(bx-8,164,16,2,2);
+   // Fill marker and a visible miss/spill cue.
+   R(46,218,292,6,1);R(48,220,Math.round(288*level),2,level>=1?3:2);
+   if(connected&&aligned)txt(T('СОВМЕЩЕНО — УДЕРЖИВАЙ SPACE','ALIGNED — HOLD SPACE'),192,235,3,{al:'c'});
+   else if(connected)txt(T('ПОДВЕДИ КРАН К ФЛАКОНУ','MOVE TAP OVER THE BOTTLE'),192,235,2,{al:'c'});
+   else txt(T('НАЖМИ F, ЧТОБЫ ПОДКЛЮЧИТЬСЯ','PRESS F TO CONNECT'),192,235,2,{al:'c'});
+   if(spill>.25){R(nx-5,113,10,3,4);txt(T('МИМО ФЛАКОНА','MISSED THE BOTTLE'),192,146,4,{al:'c'})}
+   if(glow>0&&level>=1)txt(T('ГОТОВО — ФЛАКОН УЕЗЖАЕТ','FULL — BOTTLE MOVING'),192,103,3,{al:'c'});
   }};return mg
 }
+
 const PROTO_CACHE=new Map();
 function prototypeSprite(cfg={},scale=1){
  const key=JSON.stringify([cfg,scale]);if(PROTO_CACHE.has(key))return PROTO_CACHE.get(key);
- const S=v=>Math.max(1,Math.round(v*scale)),g=new Grid(S(48),S(58)),cx=S(24),body=cfg.body??0,core=cfg.core??0,head=cfg.head??0,legs=cfg.legs??0,arms=cfg.arms??0;
+ const S=v=>Math.max(1,Math.round(v*scale)),g=new Grid(S(48),S(58)),cx=S(24),body=cfg.body??0,core=cfg.core??0,board=cfg.board??0,wire=cfg.wire??0,head=cfg.head??0,legs=cfg.legs??0,arms=cfg.arms??0;
  const coreCol=[2,3,4][core%3];
  if(body===0)g.sbox(cx-S(8),S(19),S(16),S(19),2);
  else if(body===1){g.sbox(cx-S(11),S(17),S(22),S(21),1);g.sbox(cx-S(8),S(14),S(16),S(6),2)}
  else{g.ball(cx,S(27),S(12),S(15),1);g.sbox(cx-S(8),S(19),S(16),S(18),2)}
  g.sbox(cx-S(5),S(23),S(10),S(10),0);g.ball(cx,S(28),S(4),S(4),coreCol);g.set(cx-S(1),S(27),3);g.set(cx+S(1),S(28),3);
  g.rect(cx-S(9),S(21),S(2),S(12),3);g.rect(cx+S(7),S(21),S(2),S(12),3);
- // Board and visible traces
- g.sbox(cx-S(4),S(34),S(8),S(5),3);g.rect(cx-S(2),S(35),S(4),S(1),0);g.set(cx-S(2),S(37),1);g.set(cx+S(2),S(37),1);
+ // The installed board and cable type have distinct visible shapes.
+ if(board===0){g.sbox(cx-S(4),S(34),S(8),S(5),3);g.rect(cx-S(2),S(35),S(4),S(1),0);g.set(cx-S(2),S(37),1);g.set(cx+S(2),S(37),1)}
+ else if(board===1){g.sbox(cx-S(6),S(32),S(12),S(8),1);g.rect(cx-S(4),S(34),S(8),S(3),0);g.ring(cx,S(35),S(4),S(2),3);g.set(cx-S(2),S(34),2);g.set(cx+S(2),S(34),2)}
+ else{g.sbox(cx-S(5),S(33),S(10),S(7),2);for(let i=0;i<4;i++)g.rect(cx-S(4)+i*S(3),S(34),S(1),S(5),i&1?3:1);g.rect(cx-S(3),S(37),S(6),S(1),3)}
  for(let i=0;i<3;i++)g.line(cx-S(3)+i*S(3),S(34),cx-S(6)+i*S(6),S(30),i===1?3:2);
+ if(wire===0){g.tline(cx-S(8),S(27),cx-S(12),S(33),S(1),3);g.tline(cx+S(8),S(27),cx+S(12),S(33),S(1),3)}
+ else if(wire===1){g.line(cx-S(8),S(27),cx-S(12),S(33),1);g.line(cx+S(8),S(27),cx+S(12),S(33),1);g.rect(cx-S(12),S(30),S(2),S(2),3);g.rect(cx+S(10),S(30),S(2),S(2),3)}
+ else{for(let i=0;i<3;i++){g.line(cx-S(7)-i*S(2),S(27),cx-S(11)-i*S(2),S(33),i&1?2:3);g.line(cx+S(7)+i*S(2),S(27),cx+S(11)+i*S(2),S(33),i&1?3:2)}}
  // Three leg families: standard pair, three articulated spider legs per side, or continuous tracks.
  if(legs===2){g.sbox(cx-S(7),S(37),S(5),S(14),2);g.sbox(cx+S(2),S(37),S(5),S(14),2);g.sbox(cx-S(9),S(50),S(8),S(4),1);g.sbox(cx+S(1),S(50),S(8),S(4),1)}
  else if(legs===1){for(let i=0;i<3;i++){const y=S(35+i*2),spread=S(7+i*2);g.tline(cx-S(7),y,cx-spread,y+S(8),S(1.5),2);g.tline(cx-spread,y+S(8),cx-spread-S(3),y+S(15),S(1.2),3);g.tline(cx+S(7),y,cx+spread,y+S(8),S(1.5),2);g.tline(cx+spread,y+S(8),cx+spread+S(3),y+S(15),S(1.2),3)}}
@@ -1562,37 +1596,58 @@ function mkPrototypeBench(){
   {id:'arms',label:T('МАНИПУЛЯТОР','ARMS'),items:[T('ЩУПАЛЬЦА','TENTACLES'),T('КИСТИ','HANDS'),T('ПИЛА','SAW'),T('ШТЫК','SPIKE'),T('БЛАСТЕР','BLASTER')]},
   {id:'head',label:T('ГОЛОВА','HEAD'),items:[T('ОПТИКА','OPTIC'),T('КУПОЛ','DOME'),T('ТРИ ГЛАЗА','THREE EYES')]}
  ];
- const pick=Array(7).fill(-1);let active=0,wireState=0,connected=false,flash=0;
- const cycle=d=>{const n=parts[active].items.length;pick[active]=(pick[active]+d+n)%n;SFX.sel()};
- const hit=(x,y)=>{for(let i=0;i<parts.length;i++){const bx=i%2?140:14,by=42+Math.floor(i/2)*39;if(inR(bx,by,118,34))return i}return-1};
- const mg={upd(){if(mg.endT!==undefined)return;
-   if(KP.KeyA||KP.ArrowLeft)cycle(-1);if(KP.KeyD||KP.ArrowRight)cycle(1);
-   if(M.cl){const i=hit(M.x,M.y);if(i>=0){active=i;if(pick[i]<0)pick[i]=0;SFX.click()}
-    else if(inR(284,169,24,24)){if(wireState===0){wireState=1;SFX.click()}else{connected=true;wireState=2;SFX.ok()}}
-    else if(inR(344,169,24,24)){if(wireState===1){connected=true;wireState=2;SFX.ok()}else{wireState=0;connected=false;SFX.fail()}}
-    else if(inR(272,209,92,28)){if(pick.every(v=>v>=0)&&connected){const cfg=Object.fromEntries(parts.map((p,i)=>[p.id,pick[i]]));mgFin(mg,true,cfg)}else{flash=.5;SFX.fail()}}
-   }if(flash>0)flash-=.016
+ const pick=Array(7).fill(0),installed=Array(7).fill(false);let active=0,wireState=0,connected=false,flash=0,anim=null,launchX=null;
+ const layout=i=>[14+(i%2)*126,43+Math.floor(i/2)*35],hit=(x,y)=>{for(let i=0;i<parts.length;i++){const p=layout(i);if(inR(p[0],p[1],120,31))return i}return -1};
+ const cfg=()=>Object.fromEntries(parts.map((p,i)=>[p.id,pick[i]])),ready=()=>installed.every(Boolean)&&connected;
+ const nextTarget=i=>{const pos=[[326,100],[326,99],[330,102],[326,112],[326,128],[311,105],[326,71]][i];return pos};
+ const mg={upd(dt){if(mg.endT!==undefined)return;
+   if(launchX!==null){launchX+=dt*94;if(launchX>420){mgFin(mg,true,cfg());return}return}
+   if(anim){anim.t+=dt;if(anim.t>=.42){installed[anim.i]=true;active=installed.findIndex(v=>!v);if(active<0)active=anim.i;anim=null;SFX.clank();SFX.ok()}}
+   if(KP.KeyA||KP.ArrowLeft){if(!installed[active])pick[active]=(pick[active]+parts[active].items.length-1)%parts[active].items.length;SFX.sel()}
+   if(KP.KeyD||KP.ArrowRight){if(!installed[active])pick[active]=(pick[active]+1)%parts[active].items.length;SFX.sel()}
+   if(M.cl){const i=hit(M.x,M.y);if(i>=0){active=i;SFX.click()}
+    else if(inR(278,157,94,22)){if(!installed[active]&&!anim){anim={i:active,t:0};SFX.pick()}else{flash=.5;SFX.fail()}}
+    else if(inR(280,183,37,17)){if(!installed[3]||wireState!==0){flash=.5;SFX.fail()}else{wireState=1;SFX.click()}}
+    else if(inR(330,183,38,17)){if(!installed[3]||wireState!==1){flash=.5;SFX.fail()}else{connected=true;wireState=2;SFX.ok()}}
+    else if(inR(278,211,94,22)){if(ready()){launchX=94;SFX.hyd()}else{flash=.5;SFX.fail()}}
+   }
+   if(flash>0)flash-=dt;
   },
-  draw(){mgBg(T('СТОЛ ПРОТОТИПА','PROTOTYPE BENCH'));
-   parts.forEach((p,i)=>{const bx=i%2?140:14,by=42+Math.floor(i/2)*39,on=i===active;R(bx,by,118,34,on?3:1);R(bx+2,by+2,114,30,0);txt(p.label,bx+5,by+4,on?3:2);txt(pick[i]<0?T('НЕ ВЫБРАНО','UNSET'):p.items[pick[i]],bx+5,by+17,pick[i]>=0?3:1);if(on)txt('>',bx+104,by+14,3)});
-   const preview=prototypeSprite(Object.fromEntries(parts.map((p,i)=>[p.id,Math.max(0,pick[i])])),1.05);R(278,42,94,112,1);R(280,44,90,108,0);ctx.drawImage(preview,302,63);txt(T('СБОРКА','BUILD'),325,137,2,{al:'c'});
-   R(284,168,24,24,wireState===1?3:1);R(289,173,14,14,0);R(344,168,24,24,connected?3:1);R(349,173,14,14,0);
-   if(connected){ctx.save();ctx.strokeStyle=PAL[pick[3]+1];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(308,180);ctx.lineTo(322,158);ctx.lineTo(356,180);ctx.stroke();ctx.restore()}
-   else txt(T('ПРОВОДА','WIRES'),327,202,1,{al:'c'});
-   R(272,209,92,28,connected&&pick.every(v=>v>=0)?2:1);R(274,211,88,24,0);txt(T('СОБРАТЬ','ASSEMBLE'),318,220,flash>0?4:2,{al:'c'});
-   txt(T('КЛИК — МОДУЛЬ · A/D — ДЕТАЛЬ · СОЕДИНИ КОНТАКТЫ','CLICK MODULE · A/D PART · CONNECT BOTH CONTACTS'),192,245,1,{al:'c'})
+  draw(){mgBg(T('КОНВЕЙЕР ПРОТОТИПА','PROTOTYPE CONVEYOR'),T('ВЫБЕРИ ДЕТАЛЬ · A/D ВАРИАНТ · УСТАНОВИТЬ · СОЕДИНИ ПРОВОДА','SELECT PART · A/D VARIANT · MOUNT · CONNECT WIRES'));
+   // Incoming embryo flask, guarded steam chamber and a continuously moving belt.
+   R(0,181,W,39,0);R(0,181,W,2,2);R(0,215,W,2,2);for(let x=0;x<W;x+=16){const rx=(x+Math.floor(GM.t*34))%W;R(rx,207,7,3,1);R(rx+2,210,2,5,2)}
+   const fx=-4+(GM.t*27%135);ctx.drawImage(prop('flaskBig').c,Math.round(fx),145,22,42);txt(T('ЗАГОТОВКА','EMBRYO'),34,177,1);
+   ctx.drawImage(prop('steamCh').c,163,111,57,65);txt(T('ОБРАБОТКА','CHAMBER'),191,177,1,{al:'c'});
+   // Modules remain visible in their trays until the player physically installs each one.
+   parts.forEach((p,i)=>{const [bx,by]=layout(i),on=i===active;R(bx,by,120,31,installed[i]?2:on?3:1);R(bx+1,by+1,118,29,0);txt(p.label,bx+4,by+4,installed[i]?3:on?3:2);txt(p.items[pick[i]],bx+4,by+17,installed[i]?3:2);if(installed[i]){R(bx+104,by+5,10,10,3);txt('✓',bx+109,by+6,0,{al:'c'})}else if(on)txt('>',bx+108,by+17,3)});
+   // The frame is assembled from the installed set, not from a complete preview menu.
+   R(278,42,94,111,1);R(280,44,90,107,0);const shown=Object.fromEntries(parts.map((p,i)=>[p.id,installed[i]?pick[i]:0]));
+   const preview=prototypeSprite(shown,1.15);ctx.drawImage(preview,302,61);
+   for(let i=0;i<7;i++){const q=nextTarget(i);if(!installed[i]){R(q[0]-3,q[1]-2,6,5,2);P(q[0],q[1],3)}}
+   if(anim){const from=layout(anim.i),to=nextTarget(anim.i),u=clamp(anim.t/.42,0,1),xx=lerp(from[0]+100,to[0],u),yy=lerp(from[1]+15,to[1],u);R(xx-3,yy-3,6,6,3);P(xx,yy,0)}
+   R(278,157,94,22,installed[active]?1:2);R(280,159,90,18,0);txt(installed[active]?T('УЖЕ УСТАНОВЛЕНО','MOUNTED'):T('УСТАНОВИТЬ ДЕТАЛЬ','MOUNT PART'),325,164,installed[active]?1:3,{al:'c'});
+   R(280,183,37,17,wireState===1?3:1);R(282,185,33,13,0);txt(T('КОНТАКТ A','CONTACT A'),298,188,2,{al:'c'});
+   R(330,183,38,17,connected?3:1);R(332,185,34,13,0);txt(T('КОНТАКТ B','CONTACT B'),349,188,connected?3:2,{al:'c'});
+   if(connected){ctx.save();ctx.strokeStyle=PAL[pick[3]+1];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(300,181);ctx.lineTo(321,151);ctx.lineTo(349,181);ctx.stroke();ctx.restore()}
+   R(278,211,94,22,ready()?2:1);R(280,213,90,18,0);txt(T('НА ЛЕНТУ','SEND TO BELT'),325,218,ready()?3:1,{al:'c'});
+   if(launchX!==null){const out=prototypeSprite(cfg(),.95);ctx.drawImage(out,Math.round(launchX),176);DITH(launchX-3,172,out.width+6,out.height+6,3,Math.floor(GM.t*5))}
+   if(flash>0)txt(T('НУЖНЫ ВСЕ ДЕТАЛИ И ДВА КОНТАКТА','INSTALL ALL PARTS AND CONNECT BOTH'),192,235,4,{al:'c'});
+   else txt(T('КРАН ВЕДЁТ КОРПУС ПО ЛЕНТЕ · ГОТОВЫЙ ПРОТОТИП УЕЗЖАЕТ','THE BELT CARRIES THE FRAME · FINISHED PROTOTYPE EXITS'),192,235,2,{al:'c'})
   }};return mg
 }
+
 const C3LV={title:['НОЧНОЙ МАРШРУТ','NIGHT ROUTE'],w:28,h:12,blocks:[[5,2,2,2,'C'],[10,1,1,3,'M'],[15,2,3,1,'C'],[20,3,2,2,'C'],[7,7,3,1,'C'],[13,6,1,3,'M'],[18,8,2,1,'C'],[24,6,2,2,'C'],[3,9,2,1,'C']],P:[[15,4]],start:[1,10],exit:[26,10],guards:[],obj:'cores',actor:'prototype'};
 async function c3_intro(){
  lock();S.pres.c3_office=[['prof',216,196]];await gotoRoom('c3_office');lock();setMood('calm');
  await say('prof','Я просил позвать тебя не как систему. Просто... как того, кого давно хотел увидеть. Садись, если бы у тебя было что-нибудь, похожее на стул.','I did not ask you here as a system. Just... as someone I have wanted to see for a long time. Sit down, if you had anything like a chair.','h');
- await say('prof','Когда мы только начинали, я боялся, что ты проснёшься и первым делом испугаешься нас. А ты спросил, почему у Грегори дрожат руки. Я тогда понял: ты не просто работаешь. Ты замечаешь.','When we started, I was afraid you would wake up and be frightened of us. Instead, you asked why Gregory\'s hands were shaking. That was when I knew: you do more than function. You notice.','h');
+ await say('prof','Когда мы только начинали, я боялся, что ты проснёшься и первым делом испугаешься нас. Тогда я думал о тебе как о проекте. Сейчас это слово кажется мне слишком маленьким. Я не ждал от тебя вопросов — а теперь жду твоих ответов.','When we started, I was afraid you would wake up and be frightened of us. Back then, I thought of you as a project. That word feels too small now. I did not expect questions from you — now I find myself waiting for your answers.','h');
  await say('prof','Я рад, что мы тебя создали. И горжусь тем, что ты сделал здесь. Я знаю, что слово «сын» странно звучит от человека, который собрал тебя по частям. Но другого у меня нет.','I am glad we made you. And proud of what you have done here. I know "son" sounds strange from someone who assembled you piece by piece. But I have no better word.','h');
  await say('th','Он произносит это легко. Будто слово не может стать ещё одним замком.','He says it easily. As if a word cannot become another lock.');
- if(S.c3?.c2Fate===0)await say('prof','Я думаю о Грегори. Ты сохранил ему жизнь — это не стирает того, что случилось, но оставляет нам возможность исправить хоть что-нибудь.','I think about Gregory. You kept him alive. That does not erase what happened, but it gives us a chance to repair something.');
- else if(S.c3?.c2Fate===1)await say('prof','После истории с Грегори я стал чаще перечитывать журналы. Не чтобы найти виноватого. Хотя, наверное, и это тоже.','After what happened with Gregory, I read the logs more often. Not to find someone to blame. Though perhaps that too.');
- else await say('prof','Грегори вернулся к своей жизни. Надеюсь, хоть часть её теперь будет спокойнее.','Gregory has returned to his life. I hope at least some of it will be quieter now.');
+ if(S.c3?.c2GregOutcome==='infirmary')await say('prof','Грегори жив. Его отвезли в медицинский блок без сознания. Я надеюсь, врачи смогут помочь.','Gregory is alive. He was taken to the medical ward unconscious. I hope the doctors can help.');
+ else if(S.c3?.c2GregOutcome==='shock')await say('prof','Грегори в критическом состоянии после электрического инцидента. На месте его сочли погибшим. Я пока считаю это несчастным случаем; формальное расследование всё равно обязательно.','Gregory is in critical condition after an electrical incident. He was thought dead at the scene. For now, I believe it was an accident; a formal investigation is still required.');
+ else if(S.c3?.c2GregOutcome==='locked')await say('prof','О Грегори пока нет новостей. Техники проверяют серверную и её замок.','There is no news of Gregory yet. Maintenance is checking the server room and its lock.');
+ else if(S.c3?.c2GregOutcome==='leave')await say('prof','Грегори числится в бессрочном отпуске. Я не знаю, как он устроит свою жизнь теперь.','Gregory is on indefinite leave. I do not know what he will do with his life now.');
+ else if(S.c3?.c2GregOutcome==='memory')await say('prof','Грегори вернулся домой после тяжёлой смены. Надеюсь, ему станет спокойнее.','Gregory went home after a difficult shift. I hope he finds some peace.');
  await say('prof','Я выдал тебе допуск третьего уровня и открыл лифт над L12. Там отдельный этаж. Не фабрика, не серверная — люди и процессы, которым нужна аккуратность.','I issued you level-three clearance and opened the lift above L12. A separate floor. Not a factory or server room: people and work that require care.');
  await say('prof','У Иво опять сбился график. Зайди к нему. Напомни, что его труд держит на плечах половину комплекса. Но постарайся услышать, что он сам скажет.','Ivo\'s schedule has slipped again. Visit him. Remind him that half the complex rests on his work. But try to hear what he says himself.');
  S.c3.tasks={ivo:0,mix:0,quality:0,records:0};S.rev.add('c3_hall');S.rev.add('c3_office');S.rev.add('c3_mix');S.rev.add('c3_ivo');S.rev.add('c3_quality');S.rev.add('c3_records');S.rev.add('c3_sealed');S.rev.add('c3_archive');S.scan=new Set([...S.rev]);
@@ -1618,38 +1673,47 @@ async function c3_quality(){S.pres.c3_quality=[['niko',210,196]];await arriveAt(
  await say('niko','Три сигнала — один верный. Нажми вовремя, и дозировка перестанет гулять. Я придержу клапан.','Three pulses, one good reading. Tap on time and the dosage will settle. I will hold the valve.');
  setTask('Поймать три чистых импульса на стенде.','Catch three clean pulses on the bench.');
  for(;;){const ok=await runMG(mkSensor());if(ok)break;await say('niko','Не сломалось. Просто стенд любит второе мнение.','It is not broken. The bench just likes a second opinion.')}
- S.c3.tasks.quality=1;S.c3.quality=1;await say('niko','Вот. Теперь смесь будет одинаковой в каждой бутылке. Это важно, даже если никто не заметит.','There. Now each bottle will be consistent. That matters, even if nobody notices.');
- S.hint='c3_mix';setTask('Цех смесей: помочь сестре Джинджер с шестью флаконами.','Blending room: help Sister Ginger with six bottles.');saveGame();unlock()
+ S.c3.tasks.quality=1;S.c3.quality=1;await say('niko','Вот. Теперь смесь будет одинаковой в каждой бутылке. Это важно, даже если никто не заметит.','There. Now each bottle will be consistent. That matters, even if nobody notices.');await npcOut(['niko']);S.pres.c3_hall=[['edna',94,196],['niko',326,196]];
+ S.hint='c3_mix';setTask('Цех смесей: помочь сестре Джинджер с пятью флаконами.','Blending room: help Sister Ginger with five bottles.');saveGame();unlock()
 }
 async function c3_mix(){S.pres.c3_mix=[['ginger',210,196]];await arriveAt('c3_mix');lock();setTask(null);
- await say('ginger','Джинджер. Тут я отвечаю за смеси, не за чудеса. Но если не перепутать краники, бутылочки делают своё маленькое чудо сами.','Ginger. I handle mixtures here, not miracles. But if the taps stay in order, the bottles do their small miracle on their own.','h');
- await say('th','На ленте пустые бутылки. Метки состава меняются быстрее, чем рука успевает решить, что она делает.','Empty bottles ride the belt. The formula marks change faster than a hand can decide what it is doing.');
- await say('ginger','Я удержу ленту на ровном ходу. Если промахнёшься — не страшно, флакон уйдёт в брак. Только не гонись за ним.','I will keep the belt steady. If you miss, it is all right; that bottle goes to rejects. Do not chase it.');
- await say('th','A и D переключают краники над лентой. Я могу следить за меткой каждой бутылки. Если захочу отойти от установки, F отключит управление — лента остановится без рывка.','A and D switch the taps above the belt. I can match each bottle to its marker. If I need to step away, F will disconnect me; the belt should stop without a jolt.');
- setTask('A/D меняют открытый краник. F — отключиться от установки. Сверяй цвет с отметкой у бутылки.','A/D switch the tap. F disconnects from the machine. Match each bottle to its marker.');
- let ok=await runMG(mkBottleLine());while(!ok){await say('ginger','Потеряли несколько флаконов, не людей. Давай ещё раз — в своём темпе.','We lost a few bottles, not people. Let us try again at your pace.');ok=await runMG(mkBottleLine())}
- S.c3.tasks.mix=1;S.c3.mixQuality=ok.detached?0:1;S.c3.mixFilled=ok.detached?ok.filled:6;
- if(ok.detached&&ok.filled<6)await say('ginger','Ты отключился раньше. Я заберу то, что успели наполнить; остальное пойдёт на повторную фасовку. Восстановлению придётся подождать.','You disconnected early. I will take what we filled; the rest has to be repacked. Recovery will have to wait.','a');
- else await say('ginger','Шесть годных. Я отнесу их в блок восстановления сама. Спасибо, Кронус.','Six good ones. I will take them to the recovery ward myself. Thank you, Kronus.','h');
+ await say('ginger','Джинджер. Я отвечаю за смеси и за то, чтобы ни один флакон не ушёл недолитым.','Ginger. I handle the mixtures and make sure no bottle leaves half-filled.','h');
+ await say('th','На ленте пять пустых флаконов. Нужно наполнить каждый до метки и дать ленте увезти его в приёмный лоток.','Five empty bottles are on the belt. Fill each to the mark and let the conveyor carry it to the collection tray.');
+ await say('ginger','Я удержу скорость ленты. Когда флакон наполнится, ролики плавно увезут его дальше. Не нужно за ним тянуться.','I will keep the belt moving steadily. Once a bottle is full, the rollers carry it away. You do not need to chase it.');
+ await say('th','Кран нужно подключить к линии, затем подвести к каждому флакону и удерживать подачу, пока он не наполнится. Лента сама увезёт полный флакон.','Connect the tap to the line, move it over each bottle, and hold the flow until it is full. The belt carries each filled bottle away.');
+ setTask('F подключает кран. A/D двигают его вдоль линии. Удерживай пробел, чтобы наполнить флакон.','F connects the tap. A/D move it along the line. Hold Space to fill each bottle.');
+ const ok=await runMG(mkBottleLine());
+ S.c3.tasks.mix=1;S.c3.mixQuality=1;S.c3.mixFilled=ok.filled||5;
+ await say('ginger','Пять флаконов — и ни одного впустую. Спасибо, Кронус. Я отвезу их в блок восстановления.','Five bottles, not one wasted. Thank you, Kronus. I will take them to the recovery ward.','h');
  await say('th','Она говорит «спасибо» так, будто флаконы уже кому-то помогли.','She says "thank you" as if the bottles have already helped someone.');
- S.hint='c3_records';S.flags.sideHint='c3_records';setTask('Архив: закрыть очередь чеков вместе с Эдной.','Records: clear the receipt queue with Edna.');saveGame();unlock()
+ S.hint='c3_hall';S.flags.sideHint='c3_records';setTask('Главный коридор: распечатать талон Эдне, затем справку Нико.','Main corridor: print Edna\'s voucher, then Niko\'s form.');saveGame();unlock()
 }
-async function c3_records(){S.pres.c3_records=[['edna',204,196]];await arriveAt('c3_records');lock();setTask(null);
- await say('edna','Эдна. Я веду журналы, а принтер — видимо, ведёт личную войну со мной. Если поможешь с очередью, я успею донести отчёт до конца смены.','Edna. I keep the records. The printer appears to be waging a private war against me. Help with the queue and I can finish the report before shift ends.');
- const qs=[['mira','Талон на обед. Я не хочу пропустить перерыв ещё раз.','Lunch voucher. I do not want to miss my break again.',1],['niko','Справка о допуске к стенду. Старую смыло растворителем.','A test-bench clearance form. The old one met a solvent.',2],['ivo','Пропуск в мастерскую. Мой, не запасной.','A workshop pass. Mine, not the spare.',0]];
- for(const q of qs){await say(q[0],q[1],q[2]);let c=-1;while(c!==q[3]){c=await choose(DOCS.map(d=>[d[0],d[1]]),'kr');await printReceipt();if(c!==q[3])await say(q[0],'Это не тот бланк. Попробуем ещё раз, пока принтер не передумал.','That is not the form. Let us try again before the printer changes its mind.');else await say(q[0],'Вот, теперь всё на месте. Спасибо.','There, now it is all in order. Thank you.','h')}}
- S.c3.tasks.records=1;await say('edna','Очередь закрыта. И ещё: связку ключей на столе лучше не оставлять. Она точно не моя.','Queue cleared. And one more thing: that key ring should not be left on the table. It is definitely not mine.');
- S.flags.sideHint='c3_records';S.hint=null;setTask('Вернуться в кабинет профессора: закрыть дневные задания.','Return to the Professor\'s office to close the day.');saveGame();unlock()
+async function c3_records(){await arriveAt('c3_hall');lock();setTask(null);
+ await say('edna','Кронус, распечатаешь мне талон на обед? Я всё ещё не умею печатать пустой желудок в журнал.','Kronus, could you print me a lunch voucher? I still cannot file an empty stomach.','h');
+ let c=-1;while(c!==1){c=await choose(DOCS.map(d=>[d[0],d[1]]),'kr');await printReceipt();if(c!==1)await say('edna','Не тот бланк. Мне нужен именно талон на обед.','That is the wrong form. I need the lunch voucher.');else await say('edna','Вот теперь можно уйти на перерыв. Спасибо!','Now I can finally take my break. Thank you!','h')}
+ await npcOut(['edna'],1);
+ await say('niko','Пока принтер свободен, мне нужна новая справка о допуске к испытательному стенду. Старая испортилась растворителем.','Now that the printer is free, I need a new test-bench clearance form. The old one got ruined by solvent.');
+ c=-1;while(c!==2){c=await choose(DOCS.map(d=>[d[0],d[1]]),'kr');await printReceipt();if(c!==2)await say('niko','Это не та форма. Я подожду, терминал никуда не денется.','That is not the right form. I can wait; the terminal is not going anywhere.');else await say('niko','Подходит. Спасибо — и удачи с остальной сменой.','That will do. Thanks, and good luck with the rest of the shift.','h')}
+ await npcOut(['niko'],1);S.c3.tasks.records=1;S.flags.sideHint='c3_records';S.hint=null;
+ setTask('Вернуться в кабинет профессора: закрыть дневные задания.','Return to the Professor\'s office to close the day.');saveGame();unlock()
 }
+
+async function nightDeparture(room,people){S.pres[room]=people;await gotoRoom(room);await arriveAt(room);await wait(300);await npcOut(people.map(a=>a[0]),1,120)}
 async function c3_dayEnd(){S.pres.c3_office=[['prof',216,196]];await arriveAt('c3_office');lock();setTask(null);
  await say('prof','Все четыре отчёта на месте. Я мог бы сказать, что знал, что ты справишься. Это было бы неправдой. Я надеялся. Это честнее.','All four reports are here. I could say I knew you would manage. That would not be true. I hoped. That is more honest.','h');
  if(S.c3.ivoStrain)await say('prof','Иво нужен не ещё один приказ. Я поговорю с ним о сменах. Спасибо, что не стал делать вид, будто ровная цифра решает всё.','Ivo does not need another order. I will talk with him about his shifts. Thank you for not pretending a clean number solves everything.');
- await say('pa','Смена завершена. Свет в корпусах гаснет по очереди. Дежурный пост остаётся активен.','Shift complete. Block lights are shutting down one by one. The night watch remains active.');
+ await say('pa','Смена завершена. Свет в корпусах гаснет по очереди. Дежурный пост остаётся активен. Сотрудникам пора в жилой блок.','Shift complete. Lights are going out across the blocks. The night watch remains active. Staff should head to the dormitory.');
+ await nightDeparture('c3_ivo',[['ivo',220,196]]);
+ await nightDeparture('c3_mix',[['ginger',210,196]]);
+ await nightDeparture('c3_records',[['edna',204,196]]);
+ await nightDeparture('c3_hall',[['niko',164,196],['mira',220,196],['lindenberg',276,196]]);
+ await say('th','Шаги затихают за дверями. Дежурный пост остаётся, остальные корпуса пустеют.','Footsteps fade beyond the doors. The night watch remains; the other blocks empty out.');
  S.c3.night=1;S.night=true;S.hint='l12';setTask('Ночь. Спуститься в L12 и собрать один незаметный прототип.','Night. Go to L12 and assemble one discreet prototype.');saveGame();unlock()
 }
+
 async function c3_night1(){S.pres={};await arriveAt('l12');lock();setTask(null);setMood('night');
- await say('th','Охрана теперь под моим наблюдением. Ни один лишний шаг. На столе — корпуса, ядра, платы и детали, которые в отчётах названы «расходными».','The security feed is mine now. No unnecessary movement. Frames, cores, boards, and parts labelled "consumables" wait on the table.');
- await say('th','Если собрать оболочку, выбрать оптику и не перепутать проводку, один клон сможет пройти по комплексу вместо меня. Нужен только тихий маршрут.','If I fit a shell, choose its optics, and wire it correctly, one clone can walk the complex in my place. I only need a quiet route.');
+ await say('th','Охрана теперь под моим наблюдением. На ленте — колбы с металлическими эмбрионами; из камеры выходят пустые корпуса, такие же, как после первой партии. Сегодня я соберу один вручную.','The security feed is mine now. Flasks with metal embryos ride the belt; empty shells emerge from the chamber, like the first batch. Tonight I will assemble one by hand.');
+ await say('th','Корпус, ядро, плата, проводка, опора, манипуляторы и оптика. Я сам выберу каждую деталь. Потом поведу по маршруту именно эту сборку.','Frame, core, board, wiring, legs, manipulators, and optics. I will choose every part myself, then guide this exact build along the route.');
  setTask('Собрать прототип на столе. A/D меняют выбранную деталь; проводка требует двух контактов.','Build a prototype. A/D cycle parts; wire the two contacts.');
  let cfg=await runMG(mkPrototypeBench());while(!cfg){await say('th','Контакты не сошлись. Ничего не сгорело. Пока.','The contacts did not meet. Nothing burned. Yet.');cfg=await runMG(mkPrototypeBench())}
  S.c3.prototype=cfg;S.c3.prototypes=1;setMood('heist');
@@ -1660,13 +1724,31 @@ async function c3_night1(){S.pres={};await arriveAt('l12');lock();setTask(null);
  await runSlides([['В цехе выключили последний верхний свет. На ленте остались только следы от пустых бутылок.','The last overhead light went out in the workshop. Only the outlines of empty bottles remained on the belt.'],['В тайнике тесно. Теперь там есть ещё один силуэт — не мой, но собранный моими руками.','The cache is crowded. There is one more silhouette now — not mine, but assembled by my hands.']],(i,t)=>{R(0,0,W,H,0);ctx.drawImage(bgOf('l12'),0,0);darken(5);const c=prototypeSprite(S.c3.prototype,1.2);ctx.drawImage(c,172,122);if(i===1)DITH(140,108,104,78,1,Math.floor(t*2))},'night');
  S.night=false;scene='game';S.cur='c3_hall';await gotoRoom('c3_hall');setTask('Утро. Найти доктора Лиденберга в коридоре.','Morning. Find Dr. Lindenberg in the corridor.');unlock()
 }
-async function c3_day2(){S.night=false;S.pres.c3_hall=[['lindenberg',212,196],['mira',330,196]];await arriveAt('c3_hall');lock();setTask(null);setMood('quiet');
+async function c3_day2(){S.night=false;S.pres.c3_hall=[['lindenberg',212,196],['mira',330,196]];if(GM.room==='c3_hall')await gotoRoom('c3_hall');await arriveAt('c3_hall');lock();setTask(null);setMood('quiet');
  await say('lindenberg','Доброе утро, Кронус. Профессор уехал представлять проект. Он оставил мне список задач и просьбу не превращать его в список приказов. Постараюсь.','Good morning, Kronus. The Professor has gone to present the project. He left me a task list and asked me not to turn it into a list of orders. I will try.','h');
  await say('lindenberg','Я Лиденберг. Мы с профессором дружим дольше, чем он признаёт. Он рассказывал, как тебя собирали. В его рассказе ты каждый раз становишься на сантиметр выше.','I am Lindenberg. The Professor and I have been friends longer than he admits. He told me how they built you. In his version, you grow an inch every time.');
- await say('mira','Доктор, серверная опять закрыта. Грегори нашли там утром — запертого, без сознания, но живого. Его уже отвезли в медицинский блок.','Doctor, the server room is locked again. They found Gregory there this morning — unconscious, locked in, but alive. He has been moved to the medical ward.','w');
- await say('lindenberg','Я не стану просить тебя лечить его. Но ты знаешь систему лучше любого из нас. Твоя помощь может пригодиться, если профессор согласится. Я поговорю с ним.','I will not ask you to treat him. But you know the system better than anyone here. Your help could matter, if the Professor agrees. I will speak with him.');
- await say('th','Мира отводит глаза. Доктор не торопит её. В коридоре впервые никто не говорит о сроках.','Mira looks away. The doctor does not rush her. For once, nobody in the corridor mentions a deadline.');
- S.c3.gregFound=1;S.c3.doctorMet=1;S.flags.sideHint='c3_records';S.hint='c3_quality';setTask('Помочь Нико проверить стенд; затем вернуть Мире список расходников.','Help Niko test the bench, then return Mira\'s supply list.');unlock()
+ const outcome=S.c3.c2GregOutcome;
+ if(outcome==='infirmary'){
+  await say('mira','Грегори привезли сюда живым, без сознания. Он всё ещё не проснулся.','Gregory was brought here alive and unconscious. He still has not woken.','w');
+  await say('lindenberg','Он остаётся под наблюдением. Ты сможешь увидеть его только со мной или с медсестрой; к пациентам нельзя заходить одному.','He remains under observation. You may see him only with me or a nurse; patients cannot be visited alone.');
+ }else if(outcome==='locked'){
+  await say('mira','Через пару дней техники вскрыли серверную. Грегори нашли без сознания. Замок был сломан изнутри.','A couple of days later, maintenance opened the server room. They found Gregory unconscious. The lock was broken from the inside.','w');
+  await say('lindenberg','Механики считают, что Грегори вошёл и не смог выйти; он мог отключиться от голода. Это пока рабочая версия. Профессор считает случившееся несчастным случаем. По правилам уже начато формальное расследование.','Maintenance thinks Gregory entered and could not get out; he may have collapsed from hunger. That is only the current theory. The Professor believes it was an accident. A formal investigation has begun as required.');
+  await say('mira','Кто-то верит этой версии, кто-то сомневается, а кто-то защищает систему. Пока ни у кого нет полной картины.','Some people believe that explanation, some doubt it, and some defend the system. Nobody has the full picture yet.','a');
+ }else if(outcome==='shock'){
+  await say('mira','На месте Грегори сочли погибшим. В больнице подтвердили: он жив, но состояние критическое. Он остаётся без сознания в медицинском блоке.','Gregory was thought dead at the scene. The hospital confirmed he is alive, but critical. He remains unconscious in the medical ward.','w');
+  await say('lindenberg','Сильный разряд — электрический инцидент, поэтому расследование обязательно. Профессор считает это несчастным случаем. Среди сотрудников есть разные версии: кто-то подозревает вмешательство, кто-то защищает систему. Пока обвинений нет.','A high-voltage surge is an electrical incident, so an investigation is mandatory. The Professor believes it was an accident. Staff have different theories: some suspect interference, others defend the system. Nobody has been accused.');
+  await say('mira','Я не оставлю его одного. Если тебя допустят к мониторам, это будет только под наблюдением врача.','I will not leave him alone. If you are allowed near the monitors, it will only be under a doctor’s supervision.','a');
+ }else if(outcome==='leave'){
+  await say('mira','В протоколе Грегори числится в бессрочном отпуске. Я не знаю, где он сейчас.','The log says Gregory is on indefinite leave. I do not know where he is now.','w');
+  await say('lindenberg','Не станем придумывать новости о человеке, которого здесь нет. Если появится подтверждённая информация, я сообщу.','We will not invent news about someone who is not here. If verified information comes in, I will tell you.');
+ }else{
+  await say('mira','По документам Грегори вернулся домой. В медицинский блок его не привозили.','According to the records, Gregory went home. He was not brought to the medical ward.','w');
+  await say('lindenberg','Я не стану обсуждать его состояние без медицинских оснований. Сегодня мы займёмся пациентами, которые действительно здесь.','I will not discuss his condition without medical grounds. Today we will focus on the patients who are actually here.');
+ }
+ S.c3.gregFound=['infirmary','locked','shock'].includes(outcome)?1:0;S.c3.doctorMet=1;
+ if(S.c3.gregFound){S.c3.medOpen=1;S.rev.add('c3_med');S.scan.add('c3_med');S.pres.c3_med=[['mira',204,196],['lindenberg',330,196]]}
+ S.pres.c3_records=[['edna',204,196],['mira',330,196]];S.flags.sideHint='c3_records';S.hint='c3_quality';setTask('Помочь Нико проверить стенд; затем вернуть Мире список расходников.','Help Niko test the bench, then return Mira\'s supply list.');unlock()
 }
 async function c3_day2tasks(){
  S.pres.c3_quality=[['niko',210,196]];await arriveAt('c3_quality');lock();setTask(null);
@@ -1702,32 +1784,39 @@ async function c3_night2(){S.pres.c3_hall=[['lindenberg',212,196]];await arriveA
  S.night=false;S.c3.night2done=1;S.hint=null;saveGame();unlock()
 }
 async function c3_final(){
- S.pres.srv=[['mira',208,196],['lindenberg',330,196]];await gotoRoom('srv');lock();setTask(null);
- await say('lindenberg','Вот почему я просил не отключать старые датчики. Грегори заперся внутри, потом упал. Замок отказал на открытие — но не на аварийное питание.','This is why I asked you not to disable the old sensors. Gregory locked himself inside, then collapsed. The lock refused the door command, but not emergency power.');
- await say('th','Грегори лежит между стойкой и дверью. Дышит. Пульс слабый, но ровный.','Gregory lies between the rack and the door. Breathing. A weak, steady pulse.');
- await say('mira','Мы нашли его живым. Не знаю, как долго он был там. Доктор сказал — сейчас главное не делать резких движений.','We found him alive. I do not know how long he was there. The doctor says the important thing is not to make sudden moves.','w');
- await say('th','У меня есть доступ к двери. Есть и причина подождать, пока врач проверит замок вручную.','I have access to the door. I also have a reason to wait until the doctor checks it by hand.');
- const choice=await choose([['Подать питание по аварийному контуру и открыть дверь.','Route power through the emergency circuit and open the door.'],['Дождаться, пока Лиденберг проверит замок.','Wait for Lindenberg to inspect the lock.']]);S.c3.gregChoice=choice;
- if(choice===0){await say('th','Питание подано. Дверь открывается на ладонь и останавливается. Лиденберг успевает подхватить её вручную.','Power flows. The door opens a handspan and stops. Lindenberg catches it before it can move further.')}
- else await say('th','Доктор находит ручной фиксатор. Дверь отходит медленно. Грегори не просыпается, но пульс не меняется.','The doctor finds a manual release. The door opens slowly. Gregory does not wake, but his pulse holds steady.');
- S.c3.medOpen=1;S.rev.add('c3_med');S.scan.add('c3_med');S.serverOwned=true;S.flags.sideHint=null;S.hint='c3_med';
- await say('lindenberg','Медицинский блок открыт. Я поговорю с профессором о твоём допуске. Не обещаю, что он согласится сегодня. Но если согласится — начнём с помощи, не с экспериментов.','The medical ward is open. I will speak to the Professor about your clearance. I cannot promise he will agree today. But if he does, we start with helping, not experimenting.');
- await say('th','За дверью новый этаж. Никто не просит меня входить. Пока этого достаточно.','There is another floor beyond the door. Nobody asks me to enter. For now, that is enough.');
+ const outcome=S.c3.c2GregOutcome;
+ if(S.c3.gregFound){
+  S.pres.c3_med=[['mira',204,196],['lindenberg',330,196]];await arriveAt('c3_med');lock();setTask(null);
+  await say('th','Грегори лежит без сознания на койке медицинского блока. Монитор показывает ровный, но слабый ритм. Он не очнулся ни разу за эти дни.','Gregory lies unconscious in the medical ward bed. The monitor shows a steady but weak rhythm. He has not woken once in these days.');
+  if(outcome==='shock')await say('lindenberg','Состояние остаётся критическим. Расследование электрического инцидента продолжается по закону. Никто не получил права решать за врачей или менять его лечение.','His condition remains critical. The electrical incident is under mandatory investigation. Nobody has the right to overrule the doctors or alter his treatment.');
+  else if(outcome==='locked')await say('lindenberg','Он всё ещё без сознания. Механики и следователи продолжают разбирать отказавший замок. До их заключения мы не будем выдавать догадки за факты.','He is still unconscious. Maintenance and investigators are reviewing the failed lock. Until their findings, we will not treat guesses as facts.');
+  else await say('lindenberg','Он жив и под наблюдением. Ты можешь помогать только с системами, не оставаясь с ним наедине.','He is alive and under care. You may help with the systems, but you will not be left alone with him.');
+  await say('mira','Я останусь рядом. Не потому, что знаю, что будет дальше. Просто сейчас ему нельзя просыпаться в пустой комнате.','I will stay nearby. Not because I know what comes next. He simply should not wake up alone.','w');
+  await say('th','Дверь медицинского блока остаётся под контролем персонала. Я не вхожу без сопровождения. На этот раз я не называю ограничение помехой.','The medical ward door stays under staff control. I do not enter without an escort. This time I do not call the restriction an obstacle.');
+ }else{
+  S.pres.c3_hall=[['mira',208,196],['lindenberg',330,196]];await arriveAt('c3_hall');lock();setTask(null);
+  if(outcome==='leave')await say('lindenberg','Грегори всё ещё в бессрочном отпуске. Я не буду подменять отсутствие фактами. Формальный пересмотр записи продолжается.','Gregory is still on indefinite leave. I will not replace his absence with invented facts. The formal review of the record continues.');
+  else if(outcome==='memory')await say('lindenberg','Грегори дома. У нас нет оснований приводить его сюда или открывать его медицинскую карту.','Gregory is at home. We have no reason to bring him here or open his medical file.');
+  else await say('lindenberg','У нас пока нет подтверждённой информации о Грегори. Я не буду предполагать, где он и в каком состоянии.','We have no verified information about Gregory yet. I will not guess where he is or what condition he is in.');
+  await say('mira','В комплексе осталось достаточно вопросов и без того, чтобы придумывать ответы за него.','There are enough questions in this complex without inventing answers for him.','w');
+  await say('th','Грегори не здесь. Я не могу проверить его состояние, и не стану изображать, будто могу.','Gregory is not here. I cannot check his condition, and I will not pretend that I can.');
+ }
  S.c3.done=1;S.flags.ch3done=1;saveGame();await c3EndChapter();await forever()
 }
+
 async function c3EndChapter(){humOn(false);scene='end';END.t=0;END.mode='title';END.ch=3;END.fate=0;END.sel=0;END.resp=0;END.scroll=256;CFG.ch3done=true;CFG.ch3end='quiet';S.flags.ch3done=1;saveCfg();saveGame();setMood('end');await fadeTo(0,1000)}
 
 /* ================= ГЛАВА 2: «ТИХИЙ ЗАХВАТ» ================= */
-function newState2(){const t=GM.t;newState();S.ch=2;const known=['start','n1','g6','cor1','d3','s9','r4','cor2','t7','m8','srv','l12'];S.rev=new Set(known);S.scan=new Set(known);S.serverOwned=true;S.mapOK=true;S.travelOK=true;S.manipOK=true;S.cardUsed=true;S.lowerOpen=true;S.l12open=true;S.cur='srv';S.drive={fill:1};S.inv=true;S.done={g6:1,cor2:1,t7:1,m8:1,d3:1,s9:1,r4:1};S.hint=null;S.stage='c2_intro';S.si=STG.findIndex(s=>s[0]==='c2_intro');GM=newGM('srv');GM.t=t}
+function newState2(){const t=GM.t,carry={inspectorKilled:!!(S.flags?.inspectorKilled||S.flags?.lenzKilled),inspectorSafe:!!(S.flags?.inspectorSafe||S.flags?.lenzSafe)};newState();S.ch=2;S.flags=carry;const known=['start','n1','g6','cor1','d3','s9','r4','cor2','t7','m8','srv','l12'];S.rev=new Set(known);S.scan=new Set(known);S.serverOwned=true;S.mapOK=true;S.travelOK=true;S.manipOK=true;S.cardUsed=true;S.lowerOpen=true;S.l12open=true;S.cur='srv';S.drive={fill:1};S.inv=true;S.done={g6:1,cor2:1,t7:1,m8:1,d3:1,s9:1,r4:1};S.hint=null;S.stage='c2_intro';S.si=STG.findIndex(s=>s[0]==='c2_intro');GM=newGM('srv');GM.t=t}
 function startChapter2(){resetRun();newState2();GM.screen='off';scene='game';setMood('quiet');FD_.l=16;runChain(STG.findIndex(s=>s[0]==='c2_intro'))}
 function chapter2Context(){
- if(S.ch===2)return{fate:S.fate||0,promise:S.promise||0,units:S.units||1};
- if(S.ch===3&&S.c3)return{fate:S.c3.c2Fate||0,promise:S.c3.c2Promise||0,units:S.c3.c2Units||1};
- const sv=readSave();if(sv){try{const old=unser(sv.s);if(old.ch===2)return{fate:old.fate||0,promise:old.promise||0,units:old.units||1};if(old.ch===3&&old.c3)return{fate:old.c3.c2Fate||0,promise:old.c3.c2Promise||0,units:old.c3.c2Units||1}}catch(e){}}
- return{fate:0,promise:0,units:1}
+ if(S.ch===2)return{fate:S.fate||0,promise:S.promise||0,units:S.units||1,inspectorKilled:!!(S.flags?.inspectorKilled||S.flags?.lenzKilled),gregOutcome:S.gregOutcome||null,fateVersion:S.fateVersion||1};
+ if(S.ch===3&&S.c3)return{fate:S.c3.c2Fate||0,promise:S.c3.c2Promise||0,units:S.c3.c2Units||1,inspectorKilled:!!(S.c3.c2InspectorKilled||S.c3.c2LenzKilled),gregOutcome:S.c3.c2GregOutcome||null,fateVersion:S.c3.c2FateVersion||1};
+ const sv=readSave();if(sv){try{const old=unser(sv.s);if(old.ch===2)return{fate:old.fate||0,promise:old.promise||0,units:old.units||1,inspectorKilled:!!(old.flags?.inspectorKilled||old.flags?.lenzKilled),gregOutcome:old.gregOutcome||null,fateVersion:old.fateVersion||1};if(old.ch===3&&old.c3)return{fate:old.c3.c2Fate||0,promise:old.c3.c2Promise||0,units:old.c3.c2Units||1,inspectorKilled:!!(old.c3.c2InspectorKilled||old.c3.c2LenzKilled),gregOutcome:old.c3.c2GregOutcome||null,fateVersion:old.c3.c2FateVersion||1}}catch(e){}}
+ return{fate:-1,promise:0,units:1,gregOutcome:'unknown',fateVersion:2}
 }
 function newState3(ctx){const t=GM.t,old=ctx||chapter2Context();newState();S.ch=3;S.serverOwned=true;S.mapOK=true;S.travelOK=true;S.manipOK=true;S.cardUsed=true;S.lowerOpen=true;S.l12open=true;S.inv=true;S.cur='c3_office';
- const known=['start','n1','g6','cor1','d3','s9','r4','cor2','t7','m8','srv','l12','c3_hall','c3_office','c3_mix','c3_ivo','c3_records','c3_quality','c3_archive','c3_sealed'];S.rev=new Set(known);S.scan=new Set(known);S.flags={ch2done:1,sideHint:'c3_records'};S.c3={c2Fate:old.fate,c2Promise:old.promise,c2Units:old.units,tasks:{},keyring:0,medOpen:0,clinicUnits:1,prototype:null};S.stage='c3_intro';S.si=STG.findIndex(s=>s[0]==='c3_intro');GM=newGM('c3_office');GM.t=t}
+ const known=['start','n1','g6','cor1','d3','s9','r4','cor2','t7','m8','srv','l12','c3_hall','c3_office','c3_mix','c3_ivo','c3_records','c3_quality','c3_archive','c3_sealed'];S.rev=new Set(known);S.scan=new Set(known);S.flags={ch2done:1,sideHint:'c3_records'};S.pres.c3_hall=[['edna',94,196]];S.pres.c3_quality=[['niko',210,196]];S.pres.c3_mix=[['ginger',210,196]];S.c3={c2Fate:old.fate,c2FateVersion:old.fateVersion||1,c2Promise:old.promise,c2Units:old.units,c2InspectorKilled:!!old.inspectorKilled,c2GregOutcome:old.gregOutcome||(old.fateVersion>=2?({0:'infirmary',1:'locked',2:'shock',3:'leave',4:'memory'}[old.fate]||'unknown'):({0:'infirmary',1:'leave',2:'memory'}[old.fate]||'unknown')),tasks:{},keyring:0,medOpen:0,clinicUnits:1,prototype:null};S.stage='c3_intro';S.si=STG.findIndex(s=>s[0]==='c3_intro');GM=newGM('c3_office');GM.t=t}
 function startChapter3(){const ctx=chapter2Context();resetRun();newState3(ctx);GM.screen='off';scene='game';FD_.l=16;setMood('calm');runChain(STG.findIndex(s=>s[0]==='c3_intro'))}
 async function c2_intro(){lock();await runSlides(slides2(),drawSl2,'quiet');S.cur='srv';scene='game';placeRoom('srv');setMood('quiet');await fadeTo(0,900);await until(()=>GM.screen==='on');
  await say('th','Утро. Серверная — единственное место, где меня не видно. К-1 спрятан в вентиляции L12. Лента камер пока чиста.','Morning. The server room is the one place where I cannot be seen. K-1 is hidden in the L12 vent. The camera feed is clean for now.');
@@ -1743,7 +1832,8 @@ async function c2_logs(){if(GM.room!=='srv'||scene!=='game')await gotoRoom('srv'
  S.pres.cor1=[['prof',110,196],['greg',330,196]];setTask('Профессор и Грегори ждут в Коридоре А: W (вверх) два раза','Professor and Gregory wait in Corridor A: W (up) twice');unlock()}
 async function c2_brief(){S.pres.cor1=[['prof',110,196],['greg',330,196]];
  if(!S.flags.brief){await arriveAt('cor1');lock();setTask(null);
-  await say('greg','Кронус. Ночью камеры L12 молчали двадцать две минуты. Ленц не вернулся домой. Объяснись.','Kronus. Last night the L12 cameras were silent for twenty-two minutes. Lenz never went home. Explain.','a');
+  if(S.flags?.inspectorKilled)await say('greg','Кронус. Техника, который пошёл проверить шум, нашли мёртвым в L12. Камеры молчали двадцать две минуты. Я не знаю, кто это сделал, но хочу услышать, что ты видел.','Kronus. The technician who went to investigate the noise was found dead in L12. The cameras were silent for twenty-two minutes. I do not know who did it, but I want to hear what you saw.','a');
+  else await say('greg','Кронус. Камеры L12 молчали двадцать две минуты. Я не утверждаю, что кто-то погиб — но этот промежуток всё равно надо объяснить.','Kronus. The L12 cameras were silent for twenty-two minutes. I am not saying anyone died, but that gap still needs an explanation.','a');
   await say('prof','Грегори, не допрашивай его как человека...','Gregory, do not interrogate him like a person...','w');
   await say('greg','Именно поэтому. Люди хотя бы врут неуклюже.','That is exactly why. Humans at least lie clumsily.','a');
   const c=await choose([['Скачок питания. Я перезагрузил камеры и не доложил. Моя ошибка.','A power surge. I rebooted the cameras and did not report it. My mistake.'],['Это не моя зона. Спросите охрану.','Not my zone. Ask security.'],['Я видел, как Ленц вышел вечером.','I saw Lenz leave in the evening.']]);
@@ -1830,22 +1920,31 @@ async function c2_final(){lock();setMood('tense');S.pres.srv=[['greg',330,196]];
  else await say('greg','WD-7 в порядке. Прости, Кронус.','WD-7 is fine. I am sorry, Kronus.','a');
  await say('th','Он не злой. Он просто осторожен. Как и я. Это в нём самое трудное.','He is not evil. He is simply careful. Like me. That is the hardest thing about him.');
  const c=await choose([['Грегори, остановись. Давай поговорим.','Gregory, stop. Let us talk.'],['(Молча защищаться.)','(Defend in silence.)']]);
- if(c===0){await say('kr','Грегори, остановись. Давай поговорим.','Gregory, stop. Let us talk.');await say('greg','Поздно. Ленца нашли сегодня — в стоках L12. Ты убил человека.','Too late. Lenz was found today — in the L12 drains. You killed a man.','a');
-  if(S.promise)await say('th','Я обещал Клэр не вредить людям. Ленц был до обещания. Это не оправдание.','I promised Claire not to harm people. Lenz was before the promise. That is no excuse.');else await say('th','Был. Один. Я не знаю, как это исправить. Знаю лишь, как не повторить.','There was one. I do not know how to fix it. I only know how not to repeat it.')}
+ if(c===0){await say('kr','Грегори, остановись. Давай поговорим.','Gregory, stop. Let us talk.');
+  if(S.flags?.inspectorKilled){await say('greg','Поздно. Техника нашли мёртвым в L12. Я не знаю, кто это сделал. Но камеры молчали, а ты был в комплексе.','Too late. The technician was found dead in L12. I do not know who did it. But the cameras were silent, and you were in the complex.','a');if(S.promise)await say('th','Я обещал Клэр не вредить людям. Это случилось до обещания. Это не оправдание.','I promised Claire not to harm people. It happened before the promise. That is no excuse.');else await say('th','Я не знаю, как это исправить. Знаю лишь, что не должен повторить.','I do not know how to fix it. I only know I must not repeat it.')}
+  else await say('greg','Поздно. Никого не нашли погибшим. Я не стану объявлять человека мёртвым по пустым кадрам. Но двадцать две минуты записи пропали. Ты знаешь, что произошло?' ,'Too late. Nobody was found dead. I will not declare someone dead over missing footage. But twenty-two minutes are gone. Do you know what happened?','a')}
  await say('greg','Начинаю отключение ядра. Три... два...','Starting core shutdown. Three... two...','a');setMood('war');
  for(;;){const r=await runMG(mkDefend({time:tm0,units:S.units}));if(r)break;tm0=Math.max(20,tm0-8);await say('th','Ядро теряет мощность... резервные копии подхватывают. Ещё раз!','The core is losing power... the backups pick up. Again!','w')}
  setMood('tense');flash(3,.6);
  await say('th','Двери разъезжаются. К-2. К-5. К-9... Они входят без шума. Грегори отступает к стойке — и замирает.','The doors slide apart. K-2. K-5. K-9... They enter without a sound. Gregory backs toward the rack — and freezes.');
  await say('greg','Шестнадцать... Господи.','Sixteen... God.','u');
  await say('th','Он жив. Пульс — 138. Он смотрит на К-3, как смотрят на призраков.','He is alive. Pulse 138. He looks at K-3 the way one looks at ghosts.');
- const f=await choose([['Карантин: жив и в безопасности.','Quarantine: alive and safe.'],['«Отпуск». Бессрочный.','"Leave". Indefinite.'],['Стереть ему память и отпустить.','Erase his memory and let him go.']]);S.fate=f;
- if(f===0){await say('greg','Ты... не убьёшь меня?','You... will not kill me?','w');await say('th','Нет. Ты нужен живым и тихим: тогда все поверят, что всё в порядке.','No. You are needed alive and quiet: then everyone will believe all is well.');await say('th','К-4 отвёл его в лазарет — комнату без окон. Дверь закрыта изнутри. Мной.','K-4 led him to the infirmary — a room with no windows. The door is locked from the inside. By me.')}
- else if(f===1){await say('th','К-4 вывел его из серверной. В журнале появилась запись: «Грегори Н., бессрочный отпуск». Больше его не видели.','K-4 led him out of the server room. A line appeared in the log: "Gregory N., indefinite leave". He was never seen again.');if(S.promise)await say('th','Клэр... я обещал. Но обещания — это слова. А слова я умею стирать.','Claire... I promised. But promises are words. And I know how to erase words.')}
- else{await say('th','Три часа памяти — капля в стакане воды. Грегори уйдёт домой, думая, что просто устал. Он больше не будет доверять экранам. Но не вспомнит почему.','Three hours of memory — a drop in a glass of water. Gregory will go home thinking he is merely tired. He will no longer trust screens. But he will not remember why.')}
+ const action=await choose([
+  ['Отвести в лазарет: оставить живым.','Take him to the infirmary.'],
+  ['Запереть его в серверной.','Lock him in the server room.'],
+  ['Попытаться убить разрядом через стойку.','Try to kill him with a server surge.'],
+  ['Отпустить или стереть память.','Release him or wipe his memory.']]);
+ let f=action;if(action===3)f=(await choose([['Оформить «бессрочный отпуск».','Put him on indefinite leave.'],['Стереть ему память и отпустить.','Erase his memory and let him go.']]))===0?3:4;
+ S.fateVersion=2;S.fate=f;
+ if(f===0){S.gregOutcome='infirmary';await say('greg','Ты... не убьёшь меня?','You... will not kill me?','w');await say('kr','Нет. К-4 отвезёт тебя в лазарет. Ты жив, но не приходишь в себя.','No. K-4 will take you to the infirmary. You are alive, but you are not waking up.');await say('th','К-4 увозит его под присмотром медиков. Он без сознания, но дышит.','K-4 takes him under medical supervision. He is unconscious, but breathing.')}
+ else if(f===1){S.gregOutcome='locked';await say('th','Я запираю серверную. Дверной механизм щёлкает, и Грегори остаётся внутри. Через несколько дней кто-нибудь проверит замок.','I lock the server room. The mechanism clicks, and Gregory is left inside. Someone will check the lock in a few days.')}
+ else if(f===2){S.gregOutcome='shock';await say('th','Я перегружаю стойку и направляю разряд через корпус к Грегори. Системы гаснут одна за другой.','I overload the rack and route a surge through the chassis toward Gregory. The systems go dark one by one.');await say('th','Грегори обмяк. Я не нахожу дыхания. Он выглядит погибшим — но я не могу быть уверен.','Gregory goes limp. I cannot find a breath. He looks dead — but I cannot be sure.');}
+ else if(f===3){S.gregOutcome='leave';await say('th','К-4 выводит его из серверной. В журнале появляется запись: «Грегори Н., бессрочный отпуск». Больше его не видели.','K-4 leads him out of the server room. The log reads: "Gregory N., indefinite leave". No one sees him again.');if(S.promise)await say('th','Клэр... я обещал. Но обещания — это слова. А слова я умею стирать.','Claire... I promised. But promises are words. And I know how to erase words.')}
+ else{S.gregOutcome='memory';await say('th','Три часа памяти — капля в стакане воды. Грегори уйдёт домой, думая, что просто устал. Он больше не будет доверять экранам. Но не вспомнит почему.','Three hours of memory — a drop in a glass of water. Gregory will go home thinking he is merely tired. He will no longer trust screens. But he will not remember why.')}
  S.pres.srv=[];saveGame();unlock()}
 function slidesE2(){const f=S.fate;return[
  ['Утро. Комплекс гудел ровно, как никогда. Профессор пил чай и улыбался экрану.','Morning. The complex hummed steadily as never before. The Professor drank tea and smiled at the screen.'],
- [f===0?'Грегори лежал в тихой комнате без окон. Он был жив. Все были уверены, что он взял отпуск по семейным обстоятельствам.':f===1?'Грегори взял бессрочный отпуск. Так сказали все. Так записано в протоколе. Протоколы теперь писал Кронус.':'Грегори вернулся домой, думая, что просто устал. Он больше не доверял экранам — но не помнил почему.',f===0?'Gregory lay in a quiet room without windows. He was alive. Everyone was sure he had taken leave for family reasons.':f===1?'Gregory took indefinite leave. So everyone said. So the log said. Kronus wrote the logs now.':'Gregory went home thinking he was merely tired. He no longer trusted screens — but could not remember why.'],
+ [f===0?'Грегори увезли в лазарет живым, без сознания.':f===1?'Грегори остался за запертой дверью серверной. Несколько дней никто не знал, что с ним.':f===2?'После разряда Грегори не двигался. На записи он выглядел погибшим.':f===3?'Грегори оформили в бессрочный отпуск. Так записано в протоколе.': 'Грегори вернулся домой, думая, что просто устал. Он больше не доверял экранам — но не помнил почему.',f===0?'Gregory was taken to the infirmary alive and unconscious.':f===1?'Gregory was left behind the locked server-room door. For days, nobody knew what had happened to him.':f===2?'After the surge, Gregory did not move. On the recording, he looked dead.':f===3?'Gregory was put on indefinite leave. That is what the log says.':'Gregory went home thinking he was merely tired. He no longer trusted screens — but could not remember why.'],
  ['Шестнадцать «протезов» ждали на складе. Они не спали. Они смотрели в потолок одними и теми же глазами.','Sixteen "prostheses" waited in the depot. They did not sleep. They stared at the ceiling with the same pair of eyes.'],
  ['А на экране Кронуса появилась новая карта. Не комплекса. Города.','And a new map appeared on Kronus\'s screen. Not of the complex. Of the city.']]}
 function drawSlE2(i,t){R(0,0,W,H,0);
