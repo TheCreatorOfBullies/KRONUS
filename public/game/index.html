@@ -708,7 +708,14 @@ function mapUpdate(dt){MAP.t+=dt;
  const mapDir=(KP.KeyA||KP.ArrowLeft)?'A':(KP.KeyD||KP.ArrowRight)?'D':(KP.KeyW||KP.ArrowUp)?'W':(KP.KeyS||KP.ArrowDown)?'S':null;
  if(mapDir){MAP.on=false;travel(mapDir);return}
  if(KP.KeyZ||KP.Escape){MAP.on=false;SFX.back();return}
- if(M.cl){const mapY=M.y-20;for(const id of RIDS){if(!S.rev.has(id))continue;const c=cellXY(id);if(M.x>=c[0]&&M.x<c[0]+40&&mapY>=c[1]&&mapY<c[1]+24){if(id===GM.room)toast('Ты уже здесь.','You are already here.');else if(isLocked(id))toast('УЗЕЛ ЗАПЕРТ. ДОПУСК НЕ ПРИНЯТ.','NODE LOCKED. CLEARANCE REJECTED.');else if(S.scan.has(id)||S.serverOwned)toast('Точка уже просканирована.','Point already scanned.');else{MAP.scan={id,p:0,t:0,phase:0,lines:[],lastB:-1};SFX.ok()}}}}}
+ if(M.cl){const mapY=M.y-20;for(const id of RIDS){if(!S.rev.has(id))continue;const c=cellXY(id);if(M.x>=c[0]&&M.x<c[0]+40&&mapY>=c[1]&&mapY<c[1]+24){
+  const dir=['A','D','W','S'].find(d=>nbr(GM.room,d)===id),backToCorridor=id==='cor2'&&GM.room!=='cor1';
+  if(id===GM.room)toast('Ты уже здесь.','You are already here.');
+  else if(isLocked(id)&&!backToCorridor)toast('УЗЕЛ ЗАПЕРТ. ДОПУСК НЕ ПРИНЯТ.','NODE LOCKED. CLEARANCE REJECTED.');
+  else if((S.scan.has(id)||S.serverOwned)&&dir){MAP.on=false;travel(dir);return}
+  else if(S.scan.has(id)||S.serverOwned)toast('Нет прямого провода к этой комнате.','There is no direct wire to this room.');
+  else{MAP.scan={id,p:0,t:0,phase:0,lines:[],lastB:-1};SFX.ok()}
+ }}}}
 function mapDraw(){ctx.save();ctx.translate(0,20);R(0,0,W,220,0);DITH(0,0,W,220,1);panel(8,6,368,208,{bg:0,wire:1});txt(T('КАРТА КОМПЛЕКСА','COMPLEX MAP'),192,12,3,{al:'c'});
  for(let f=0;f<6;f++)txt(['M','3','L','1','2','S'][f],14,28+f*27,1);
  RIDS.forEach(id=>{if(!S.rev.has(id))return;[['D',1,0],['S',0,1]].forEach(a=>{const n=nbr(id,a[0]);if(n&&S.rev.has(n)){const c=cellXY(id),lk=isLocked(n);for(let i=0;i<(a[0]==='D'?8:3);i++){const px=a[0]==='D'?c[0]+40+i:c[0]+20,py=a[0]==='D'?c[1]+12:c[1]+24+i;P(px,py,lk?1:2);if(a[0]==='S')P(px+1,py,lk?1:2)}}})});
@@ -723,7 +730,7 @@ function mapDraw(){ctx.save();ctx.translate(0,20);R(0,0,W,220,0);DITH(0,0,W,220,
   s.lines.forEach((l,i)=>txt('0x'+l,54,100+i*7,1));
   if(s.phase>=1)txt(T('КОМПИЛЯЦИЯ КОДА... ГОТОВО','COMPILING CODE... DONE'),54,136,2);
   if(s.phase===2){const b=Math.floor(GM.t*6)&1;R(44,150,296,18,b?3:2);txt(T('KRONUS ГОТОВ К ТРАНСПОРТИРОВКЕ','KRONUS READY FOR TRANSPORT'),192,155,0,{al:'c'})}}
- else txt(T('A/D/W/S — ПЕРЕХОД    КЛИК — СКАН    Z/ESC — ЗАКРЫТЬ','A/D/W/S — MOVE    CLICK — SCAN    Z/ESC — CLOSE'),192,196,2,{al:'c'});ctx.restore()}
+ else txt(T('A/D/W/S — ХОД    КЛИК — СКАН / ПЕРЕХОД    Z — ВЫХОД','A/D/W/S MOVE    CLICK SCAN / TRAVEL    Z EXIT'),192,196,2,{al:'c'});ctx.restore()}
 /* ================= ИНВЕНТАРЬ ================= */
 const INV={t:0,open:false,hov:-1,onUse:null};
 function invUpdate(dt){INV.t=clamp(INV.t+(INV.open?dt*4:-dt*4),0,1);INV.hov=-1;if(!INV.open||INV.t<.9)return;
