@@ -606,17 +606,17 @@ const RM={
  c3_quality:{c:0,f:4,nm:E_('СТЕНД ИСПЫТАНИЙ','TEST BENCH'),th:'panel',seed:153,lamps:[96,350],props:[
   {k:'sensor',x:92,y:150,nm:E_('Датчик потока','Flow sensor'),tk:E_('Стрелка дрожит, хотя конвейер выключен. Вероятно, кто-то забыл снять питание.','The needle jitters although the belt is off. Someone probably forgot to cut the power.')},
   {k:'mach24',x:290,y:196,nm:E_('Пульт тестирования','Test console'),tk:E_('Пульт настраивает дозировку. Значения отличаются на одну деление — достаточно, чтобы испортить целую партию.','The console sets the dosage. The values are one notch apart — enough to spoil a whole batch.')}]},
- c3_archive:{c:6,f:2,nm:E_('ЗАПЕЧАТАННЫЙ АРХИВ','SEALED ARCHIVE'),th:'dark',seed:157,lamps:[116],props:[
+ c3_archive:{c:5,f:2,nm:E_('ЗАПЕЧАТАННЫЙ АРХИВ','SEALED ARCHIVE'),th:'dark',seed:157,lamps:[116],props:[
 
   {k:'cabinet',id:'archiveSchematic',x:56,y:196,nm:E_('Шкаф архива','Archive cabinet'),tk:E_('Внутри лежит схема закрытого отсека, перечёркнутая карандашом. Кто-то оставил на полях пометку: «не выбрасывать».','Inside is a diagram of the sealed annex, crossed out in pencil. Someone wrote in the margin: "do not discard".')}]},
- c3_sealed:{c:6,f:4,nm:E_('ЗАПЕРТЫЙ ОТСЕК','SEALED ANNEX'),th:'dark',seed:163,lamps:[116],props:[
+ c3_sealed:{c:5,f:4,nm:E_('ЗАПЕРТЫЙ ОТСЕК','SEALED ANNEX'),th:'dark',seed:163,lamps:[116],props:[
   {k:'doorHit',id:'c3sealedDoor',x:300,y:196,nm:E_('Дверь без таблички','Unmarked door'),tk:E_('За дверью тихо. Замок принимает карту, но отказывается открываться.','It is quiet beyond the door. The lock accepts the card, then refuses to open.')}]},
  c3_med:{c:3,f:5,nm:E_('МЕДИЦИНСКИЙ БЛОК','MEDICAL WARD'),th:'panel',seed:167,lamps:[82,222,362],props:[
   {k:'bed',x:70,y:196,nm:E_('Кровать','Bed'),tk:E_('Пульс есть. Ответа пока нет.','There is a pulse. No answer yet.')},
   {k:'console24',x:294,y:196,nm:E_('Монитор','Monitor'),tk:E_('Экран показывает ровную линию, которая не похожа на конец.','The monitor shows a steady line that does not look like an ending.')}]},
  cut:{c:-9,f:-9,th:'brick',seed:5,props:[],lamps:[110,330],pipes:0}
 };
-const LK=[['start','n1','A'],['n1','g6','A'],['g6','cor1','A'],['cor1','d3','A'],['d3','s9','A'],['s9','r4','A'],['cor1','l12','W'],['cor1','cor2','S'],['cor2','t7','A'],['cor2','m8','D'],['cor2','srv','S'],['l12','c3_hall','W'],['c3_hall','c3_office','A'],['c3_hall','c3_mix','D'],['c3_hall','c3_ivo','S'],['c3_ivo','c3_records','A'],['c3_records','c3_quality','A'],['c3_mix','c3_sealed','D'],['c3_hall','c3_med','W'],['t7','c3_archive','D']];
+const LK=[['start','n1','A'],['n1','g6','A'],['g6','cor1','A'],['cor1','d3','A'],['d3','s9','A'],['s9','r4','A'],['cor1','l12','W'],['cor1','cor2','S'],['cor2','t7','A'],['cor2','m8','D'],['cor2','srv','S'],['l12','c3_hall','W'],['c3_hall','c3_ivo','A'],['c3_hall','c3_mix','D'],['c3_hall','c3_med','W'],['c3_ivo','c3_records','A'],['c3_records','c3_quality','A'],['c3_mix','c3_office','D'],['m8','c3_archive','D'],['c3_archive','c3_sealed','W']];
 const OPP={A:'D',D:'A',W:'S',S:'W'},NB={};
 LK.forEach(l=>{(NB[l[0]]=NB[l[0]]||{})[l[2]]=l[1];(NB[l[1]]=NB[l[1]]||{})[OPP[l[2]]]=l[0]});
 const nbr=(id,d)=>(NB[id]&&NB[id][d])||null;
