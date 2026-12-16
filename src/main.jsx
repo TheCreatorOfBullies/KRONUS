@@ -13,7 +13,7 @@ function App() {
       <iframe
         className="game-frame"
         src="/game/index.html"
-        title="KRONUS — Главы 1–3"
+        title="KRONUS"
         allow="autoplay; fullscreen"
         allowFullScreen
       />
