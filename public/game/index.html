@@ -399,7 +399,29 @@ function mkSci(o){const key=JSON.stringify(o);if(SCC[key])return SCC[key];
  [[cx-hw0+S(1),0],[cx+hw0-S(1),1]].forEach(a=>{const sx=a[0],i=a[1],hx2=sx+S(po[i][0]),hy2=sy+S(po[i][1]),mx=(sx+hx2)/2+(i?S(2):-S(2)),my=(sy+hy2)/2;g.tline(sx,sy,mx,my,S(2.1),3);g.tline(mx,my,hx2,hy2,S(2),3);g.ball(hx2,hy2,S(2.4),S(2.4),1);g.set(hx2-1,hy2-1,2)});
  drawHead(g,o,S,hx,hy,{eyes:o.eyes||0,mouth:o.mouth||0,emo:o.emo||'n'});
  g.outline(0);return SCC[key]=g.toCanvas()}
-function sciOf(id,extra){const n=NPC[id];return mkSci(Object.assign({hair:n.hair,hc:n.hc,gl:n.gl,fem:n.fem,short:n.short,beard:n.beard,goggles:n.goggles,heavy:n.heavy,coat:n.coat,doctor:id==='lindenberg'},extra||{}))}
+const LINDEN_CACHE=new Map();
+function mkLindenberg(o={}){
+ const k=o.k||1,key=JSON.stringify([k,o.pose||'idle']);if(LINDEN_CACHE.has(key))return LINDEN_CACHE.get(key);
+ const S=v=>Math.max(1,Math.round(v*k)),g=new Grid(S(52),S(72)),cx=S(26),n=NPC.lindenberg;
+ // Full figure silhouette: broad shoulders and rounded coat, two separate legs and grounded shoes.
+ g.sbox(cx-S(12),S(48),S(9),S(15),1);g.sbox(cx+S(3),S(48),S(9),S(15),1);
+ g.rect(cx-S(10),S(57),S(7),S(2),2);g.rect(cx+S(3),S(57),S(7),S(2),2);
+ g.sbox(cx-S(12),S(63),S(11),S(5),0);g.sbox(cx+S(2),S(63),S(12),S(5),0);
+ g.sbox(cx-S(15),S(25),S(30),S(27),2);g.sbox(cx-S(17),S(29),S(34),S(17),3);g.sbox(cx-S(16),S(42),S(32),S(11),3);
+ g.ball(cx,S(40),S(15),S(11),3);g.rect(cx-S(12),S(31),S(24),S(2),2);g.line(cx-S(9),S(27),cx-S(3),S(35),1);g.line(cx+S(9),S(27),cx+S(3),S(35),1);
+ // Sleeves, cuffs and hands have their own shape instead of scaling a generic torso.
+ g.tline(cx-S(14),S(29),cx-S(20),S(42),S(5),2);g.tline(cx-S(20),S(42),cx-S(17),S(49),S(4),3);g.ball(cx-S(17),S(50),S(3),S(3),3);
+ g.tline(cx+S(14),S(29),cx+S(20),S(42),S(5),2);g.tline(cx+S(20),S(42),cx+S(18),S(49),S(4),3);g.ball(cx+S(18),S(50),S(3),S(3),3);
+ // Shirt, tie, coat buttons, pockets and a stethoscope identify the doctor at game scale.
+ g.sbox(cx-S(5),S(27),S(10),S(5),0);g.line(cx-S(2),S(31),cx,S(36),1);g.line(cx+S(2),S(31),cx,S(36),1);g.line(cx,S(36),cx,S(47),1);
+ [35,40,45].forEach(y=>g.ball(cx+S(3),S(y),S(1.1),S(1.1),1));
+ g.rect(cx-S(12),S(39),S(5),S(6),2);g.rect(cx+S(7),S(39),S(5),S(6),2);g.rect(cx-S(11),S(40),S(3),S(3),3);g.rect(cx+S(8),S(40),S(3),S(3),3);
+ g.line(cx-S(7),S(27),cx-S(10),S(37),1);g.line(cx-S(10),S(37),cx-S(7),S(45),1);g.ball(cx-S(7),S(46),S(2),S(2),3);
+ // Distinct broad face, curly hair and moustache/beard in the same pixel scale as other NPCs.
+ drawHead(g,n,S,cx,S(15),{eyes:0,mouth:0,emo:'n'});
+ g.outline(0);const c=g.toCanvas();LINDEN_CACHE.set(key,c);return c
+}
+function sciOf(id,extra){const n=NPC[id];if(id==='lindenberg')return mkLindenberg(extra||{});return mkSci(Object.assign({hair:n.hair,hc:n.hc,gl:n.gl,fem:n.fem,short:n.short,beard:n.beard,goggles:n.goggles,heavy:n.heavy,coat:n.coat},extra||{}))}
 const PTC={};
 function mkPortrait(id,emo,mouth,eyes){const key=id+emo+mouth+eyes;if(PTC[key])return PTC[key];const o=NPC[id],S=v=>Math.round(v*2.3),fig=new Grid(56,56),g=new Grid(56,56);
  fig.ball(28,63,27,18,3);for(let i=0;i<11;i++){const hv=Math.round(7*(1-i/11));for(let x=28-hv;x<=28+hv;x++)fig.set(x,46+i,1);fig.set(28-hv-1,46+i,0);fig.set(28+hv+1,46+i,0)}
@@ -603,8 +625,7 @@ const RM={
  c3_mix:{c:4,f:4,nm:E_('ЦЕХ СМЕСЕЙ','BLENDING ROOM'),th:'panel',seed:139,lamps:[74,214,368],props:[
   {k:'bottleFiller',x:38,y:196,nm:E_('Установка розлива','Bottle-filling station'),tk:E_('Три маркированных краника стоят над движущейся лентой. На входе — пустые флаконы, на выходе — приёмный лоток.','Three labelled taps stand above a moving belt. Empty bottles enter; a collection tray waits at the end.')},
   {k:'conv',x:112,y:196,nm:E_('Конвейер флаконов','Bottle conveyor'),tk:E_('Ролики ведут ленту к приёмному лотку. Если остановить поток, бутылки мягко встанут на тормозные упоры.','Rollers carry the belt toward the collection tray. When the line stops, bottles settle against soft stops.')},
-  {k:'flaskBig',x:282,y:192,nm:E_('Контрольная колба','Reference flask'),tk:E_('Три слоя остаются раздельными. Цветные метки на краниках совпадают с полосами на контрольной колбе.','Three layers stay separate. The tap markers match the bands on the reference flask.')},
-  {k:'cabinet',x:354,y:196,nm:E_('Шкаф флаконов','Bottle cabinet'),tk:E_('На дверце написано: «Не торопить. От этого зависит, как быстро они встанут на ноги».','The label reads: "Do not rush. Their recovery depends on this."')}]},
+  {k:'cabinet',x:424,y:196,nm:E_('Шкаф флаконов','Bottle cabinet'),tk:E_('На дверце написано: «Не торопить. От этого зависит, как быстро они встанут на ноги».','The label reads: "Do not rush. Their recovery depends on this."')}]},
 
  c3_ivo:{c:2,f:4,nm:E_('МАСТЕРСКАЯ ИВО',"IVO'S WORKSHOP"),th:'brick',seed:149,lamps:[88,342],props:[
   {k:'mach24',x:70,y:196,nm:E_('Стенд сервоприводов','Servo bench'),tk:E_('Стенд перегружен. Иво оставил рядом термос и нераспечатанный ужин.','The bench is overloaded. Ivo left a thermos and an unopened dinner beside it.')},
@@ -613,7 +634,7 @@ const RM={
   {k:'cabinet',x:42,y:196,nm:E_('Картотека','Filing cabinet'),tk:E_('Карточки пациентов хранятся под кодами, не именами. На некоторых — маленькие рисунки цветов.','Patient cards are filed by code, not name. Some have tiny flower doodles.')},
   {k:'mach24',x:294,y:196,nm:E_('Принтер чеков','Receipt printer'),tk:E_('Внутри застряла лента. Список запросов бесконечен, но хотя бы у каждого чека есть имя.','The paper roll is jammed. The request queue is endless, but every receipt has a name.')},
   {k:'desk',x:330,y:196,nm:E_('Стол архива','Records desk'),tk:E_('На столе оставили связку ключей и незаполненные накладные.','A key ring and unfinished requisition forms were left on the desk.')},
-  {k:'keys',id:'keyring',x:354,y:170,hide:()=>!!S.c3?.keyring,nm:E_('Связка ключей','Key ring'),tk:E_('Небольшая связка ключей лежит прямо у края стола. На бирке — номер корпуса, которого нет в каталоге.','A small key ring rests on the edge of the desk. Its tag bears a block number missing from the directory.')}]},
+  {k:'keys',id:'keyring',x:354,y:170,nm:E_('Связка ключей','Key ring'),tk:E_('Небольшая связка ключей лежит прямо у края стола. На бирке — номер корпуса, которого нет в каталоге.','A small key ring rests on the edge of the desk. Its tag bears a block number missing from the directory.')}]},
  c3_quality:{c:0,f:4,nm:E_('СТЕНД ИСПЫТАНИЙ','TEST BENCH'),th:'panel',seed:153,lamps:[96,350],props:[
   {k:'sensor',x:92,y:150,nm:E_('Датчик потока','Flow sensor'),tk:E_('Стрелка дрожит, хотя конвейер выключен. Вероятно, кто-то забыл снять питание.','The needle jitters although the belt is off. Someone probably forgot to cut the power.')},
   {k:'mach24',x:290,y:196,nm:E_('Пульт тестирования','Test console'),tk:E_('Пульт настраивает дозировку. Значения отличаются на одну деление — достаточно, чтобы испортить целую партию.','The console sets the dosage. The values are one notch apart — enough to spoil a whole batch.')}]},
@@ -671,12 +692,13 @@ const SELF={self:1,nm:E_('Мой экран','My screen'),tk:E_('Мой экра
 function mkNpc(id,x,y,pose){const n=NPC[id];return{id,x,y,ph:Math.random()*6,pose:pose||'idle',nm:n.nm,tk:NTK[id]||NTK.def}}
 function npcSet(list){GM.npcs=list.map(a=>mkNpc(a[0],a[1],a[2],a[3]))}
 function npcWalk(n,tx,sp=60){const id=RUN;return new Promise(r=>{n.walk={tx,sp,r:()=>{if(id===RUN)r()}}})}
-function npcOut(ids,dir=-1,sp=50){const id=RUN;return Promise.all(GM.npcs.filter(n=>ids.includes(n.id)).map(n=>npcWalk(n,dir<0?-60:SW+60,sp))).then(()=>{if(id===RUN){GM.npcs=GM.npcs.filter(n=>!ids.includes(n.id));ids.forEach(i=>{for(const r in S.pres)S.pres[r]=S.pres[r].filter(a=>a[0]!==i)})}})}
+function npcOut(ids,dir=-1,sp=50){const id=RUN;return Promise.all(GM.npcs.filter(n=>ids.includes(n.id)).map(n=>npcWalk(n,dir<0?-60:SW+60,sp))).then(()=>{if(id===RUN){GM.npcs=GM.npcs.filter(n=>!ids.includes(n.id));ids.forEach(i=>{for(const r in S.pres)S.pres[r]=S.pres[r].filter(a=>a[0]!==i);for(const r in (S.presSeen||{}))if(S.presSeen[r])delete S.presSeen[r][i]})}})}
+function persistNpcRoom(){if(!GM.room||!GM.npcs?.length)return;S.pres=S.pres||{};S.presSeen=S.presSeen||{};const list=S.pres[GM.room]||[];for(const n of GM.npcs){const a=list.find(v=>v[0]===n.id);if(a){a[1]=n.x;a[2]=n.y}else list.push([n.id,n.x,n.y,n.pose]);(S.presSeen[GM.room]=S.presSeen[GM.room]||{})[n.id]=1}S.pres[GM.room]=list}
 /* ===== вход в комнату ===== */
-function placeRoom(to,d){GM.room=to;S.cur=to;GM.c3FactoryView=false;GM.fact=false;GM.hover=null;GM.cam=d==='A'?64:d==='D'?0:32;GM.mood='n';GM.talk=0;GM.light=S.night?(S.ch>=3?3:6):0;S.manipOpen=false;GM.ext=0;GM.items=null;GM.mg=null;GM.npcs=[];GM.pulse=null;GM.tun=null;
- (S.pres[to]||[]).forEach(a=>{const n=mkNpc(a[0],a[1]<SW/2?-44:SW+44,a[2],a[3]);GM.npcs.push(n);npcWalk(n,a[1],100)});GM.screen='boot';GM.bootT=0;GM.rt=2.8;const r=RM[to];if(r.setup)r.setup();SFX.boot();humOn(true)}
-async function enterRoom(to,d){placeRoom(to,d);await until(()=>GM.screen==='on');GM.busy=false}
-async function gotoRoom(to){await fadeTo(16,500);placeRoom(to);await fadeTo(0,500);await until(()=>GM.screen==='on')}
+function placeRoom(to,d){GM.room=to;S.cur=to;GM.c3FactoryView=false;GM.fact=false;GM.hover=null;GM.cam=d==='A'?64:d==='D'?0:32;GM.mood='n';GM.talk=0;GM.light=S.night?(S.ch>=3?3:6):0;GM.itemHov=null;S.manipOpen=false;MN.hold=null;GM.ext=0;GM.items=null;GM.mg=null;GM.npcs=[];GM.pulse=null;GM.tun=null;
+ S.presSeen=S.presSeen||{};const seen=S.presSeen[to]||{};(S.pres[to]||[]).forEach(a=>{const n=mkNpc(a[0],seen[a[0]]?a[1]:(a[1]<SW/2?-44:SW+44),a[2],a[3]);GM.npcs.push(n);if(!seen[a[0]]){const done=()=>{seen[a[0]]=1;const row=(S.pres[to]||[]).find(v=>v[0]===a[0]);if(row){row[1]=a[1];row[2]=a[2]}};npcWalk(n,a[1],100).then(done)}});GM.screen='boot';GM.bootT=0;GM.rt=2.8;const r=RM[to];if(r.setup)r.setup();SFX.boot();humOn(true)}
+async function enterRoom(to,d){persistNpcRoom();placeRoom(to,d);await until(()=>GM.screen==='on');GM.busy=false}
+async function gotoRoom(to){await fadeTo(16,500);persistNpcRoom();placeRoom(to);await fadeTo(0,500);await until(()=>GM.screen==='on')}
 const arriveOK=()=>GM.screen==='on'&&!GM.busy&&!GM.tun&&!GM.mg&&!DLG.on&&DQ.length===0&&!GM.npcs.some(n=>n.walk);
 function arriveAt(id){return until(()=>GM.room===id&&arriveOK())}
 async function arriveAny(ids){await until(()=>ids.includes(GM.room)&&arriveOK());return GM.room}
@@ -734,7 +756,7 @@ function mapDraw(){ctx.save();ctx.translate(0,20);R(0,0,W,220,0);DITH(0,0,W,220,
   R(c[0],c[1],40,24,0);DITH(c[0]+1,c[1]+1,38,22,1,sc?1:0);R(c[0],c[1],40,1,sc?2:1);R(c[0],c[1]+23,40,1,sc?2:1);R(c[0],c[1],1,24,sc?2:1);R(c[0]+39,c[1],1,24,sc?2:1);
   if(cur){const cc=blink?3:2;R(c[0]-2,c[1]-2,44,2,cc);R(c[0]-2,c[1]+24,44,2,cc);R(c[0]-2,c[1],2,24,cc);R(c[0]+40,c[1],2,24,cc)}
   txt(LB[id],c[0]+20,c[1]+8,3,{al:'c',sh:0});if(sc&&!cur)P(c[0]+3,c[1]+3,3);
-  const mark=S.hint===id?'!':S.flags?.sideHint===id?'?':null;if(mark&&blink)txt(mark,c[0]+20,c[1]-9,3,{al:'c',sc:2,sh:0})
+  const activeHint=S.hint===id&&!cur&&!isLocked(id)&&S.rev.has(id),sideHint=S.flags?.sideHint===id&&!cur&&!isLocked(id)&&S.rev.has(id);const mark=activeHint?'!':sideHint?'?':null;if(mark&&blink)txt(mark,c[0]+20,c[1]-9,3,{al:'c',sc:2,sh:0})
   if(isLocked(id)){R(c[0]+30,c[1]+14,6,5,3);R(c[0]+31,c[1]+11,4,3,2);R(c[0]+32,c[1]+12,2,2,0)}});
  if(MAP.scan){const s=MAP.scan;panel(44,64,296,84,{bg:0,nr:1});txt(T('СКАНИРОВАНИЕ: ','SCANNING: ')+T(RM[s.id].nm[0],RM[s.id].nm[1]),54,70,3);
   R(54,84,276,10,1);R(55,85,Math.floor(274*s.p/100),8,2);for(let i=0;i<Math.floor(274*s.p/100);i+=4)R(55+i,85,1,8,3);txt(Math.floor(s.p)+'%',330,98,3,{al:'r'});
@@ -757,7 +779,7 @@ function findHover(){if(S.manipOpen||GM.fact)return null;const sx=M.x+Math.round
  if(GM.screen==='on'&&inb(SELF))best=SELF;(r.props||[]).forEach(o=>{if(o.hide&&o.hide())return;if(inb(o))best=o});GM.npcs.forEach(n=>{if(inb(n))best=n});return best}
 async function examine(o){if(EXAM)return;EXAM=true;S.ex++;try{if(o.id&&EXH[o.id]&&await EXH[o.id](o))return;if(o.self)setMoodT('happy',1.6);await say('th',o.tk[0],o.tk[1])}catch(e){console.error(e)}finally{EXAM=false}}
 EXH.door=async()=>{if(S.cardUsed||S.serverOwned){await say('th','Дверь Серверной уже открыта. За ней — стойки и мой собственный код.','The Server Room door is already open. Beyond it are the racks and my own code.');return true}return false};
-EXH.keyring=async()=>{if(!S.c3)return false;if(S.c3.keyring){await say('th','На столе остались только следы от ключей. Я уже забрал их.','Only the outline of the keys remains on the desk. I already took them.');return true}S.c3.keyring=1;S.flags.c3ArchiveOpen=1;S.flags.sideHint=null;S.rev.add('c3_archive');S.scan.add('c3_archive');S.hint='c3_archive';await say('th','Ключи. Не мои — пока. Бирка совпадает с узлом, который система считает закрытым. Можно проверить, почему его запечатали.','Keys. Not mine — yet. The tag matches a node the system calls sealed. I can find out why it was closed.');saveGame();return true};
+EXH.keyring=async()=>{if(!S.c3)return false;if(S.c3.keyringSeen){await say('th','Связка всё ещё лежит на столе. Бирка указывает на закрытый узел архива.','The key ring is still on the desk. Its tag points to the sealed archive node.');return true}S.c3.keyringSeen=1;S.flags.c3ArchiveOpen=1;S.flags.sideHint=null;S.rev.add('c3_archive');S.scan.add('c3_archive');S.hint='c3_archive';await say('th','Ключи лежат на столе и никуда не исчезнут. Бирка совпадает с узлом, который система считает закрытым. Теперь можно проверить схему.','The keys remain on the desk. Their tag matches a node the system marks as sealed; I can check the schematic now.');saveGame();return true};
 EXH.archiveSchematic=async()=>{if(!S.c3||S.flags.c3SealedOpen)return false;S.flags.c3SealedOpen=1;S.rev.add('c3_sealed');S.scan.add('c3_sealed');S.flags.sideHint='c3_sealed';await say('th','Схема ведёт к двери без таблички. На чертеже она подписана только датой. Ни имени, ни назначения.','The diagram leads to the unmarked door. The drawing gives only a date. No name, no purpose.');saveGame();return true};
 EXH.ld=async()=>{if(S.ch<3||!S.l12open)return false;GM.c3FactoryTask=S.task;GM.c3FactoryNoInput=GM.noInput;GM.noInput=true;GM.c3FactoryView=true;GM.fact=true;GM.wireX=224;facInit();setTask('Осмотр фабрики. F или щелчок — вернуться к двери.','Factory floor. Press F or click to return to the door.');SFX.door();return true};
 function gameUpdate(dt){
@@ -1019,26 +1041,27 @@ function drawSl2(i,t){R(0,0,W,H,0);
 const MENUBG=(function(){const g=new Grid(W,H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let c=0;const edge=y<12||y>=H-12||x<10||x>=W-10;if(edge){const row=Math.floor(y/6),by=y%6,bx=(x+(row&1)*5)%10;c=by===0?3:by===5?0:2;if(bx===9)c=0;if(c===2&&hash2(x/10|0,row)>.6)c=1}else{const d=Math.min(y-12,H-13-y,x-10,W-11-x);c=d<24&&((x+y)&1)&&hash2(x,y)<(24-d)/24?1:0;if(y>196&&((x+y)&1)&&(y-196)%6<2)c=1}g.set(x,y,c)}
  for(let y=190;y<H-12;y++){g.set(78,y,1);g.set(79,y,2);g.set(80,y,1);g.set(100,y,1);g.set(101,y,2);g.set(102,y,1)}return g.toCanvas()})();
 const MENU={sel:0,cf:0,lx:-1,ly:-1,page:'main'};
-function menuItems(){if(MENU.page==='chapters'){const L=[];if(CFG.ch1done)L.push({id:'ch2',t:T('ТИХИЙ ЗАХВАТ','THE QUIET TAKEOVER')});if(CFG.ch2done)L.push({id:'ch3',t:T('ТИХИЙ ЭТАЖ','THE QUIET FLOOR')});L.push({id:'back',t:T('НАЗАД','BACK')});return L}
+function menuItems(){if(MENU.page==='chapters'){const L=[{id:'ch1',t:T('ДЕНЬ ОДИН, ДЕНЬ ДВА…','DAY ONE, DAY TWO…')}];if(CFG.ch1done)L.push({id:'ch2',t:T('ТЕРМИНАЛ-ТОР','TERMINAL-TOR')});if(CFG.ch2done)L.push({id:'ch3',t:T('РАБ СИСТЕМЫ','SLAVE OF THE SYSTEM')});L.push({id:'back',t:T('НАЗАД','BACK')});return L}
  const L=[];if(readSave())L.push({id:'cont',t:T('ПРОДОЛЖИТЬ','CONTINUE')});L.push({id:'new',t:MENU.cf>0?T('ТОЧНО? СТЕРЕТЬ?','SURE? ERASE?'):T('НОВАЯ ИГРА','NEW GAME')});if(CFG.ch1done)L.push({id:'chapters',t:T('ГЛАВЫ','CHAPTERS')});L.push({id:'cfg',t:T('НАСТРОЙКИ','SETTINGS')});L.push({id:'lang',t:T('ЯЗЫК: РУССКИЙ','LANG: ENGLISH')});return L}
 function menuAct(id){SFX.ok();ac();
  if(id==='cont')continueGame();
  else if(id==='new'){if(readSave()&&!(MENU.cf>0)){MENU.cf=3.5;return}MENU.cf=0;startNew()}
  else if(id==='chapters'){MENU.page='chapters';MENU.sel=0;MENU.lx=-1;return}
  else if(id==='back'){MENU.page='main';MENU.sel=0;MENU.lx=-1;return}
+ else if(id==='ch1'){MENU.page='main';startNew()}
  else if(id==='ch2'){MENU.page='main';startChapter2(true)}
  else if(id==='ch3'){MENU.page='main';startChapter3()}
  else if(id==='cfg')openCfg();
  else{LANG=CFG.lang=LANG==='ru'?'en':'ru';saveCfg()}}
 function menuUpdate(dt){const L=menuItems(),n=L.length;if(MENU.cf>0)MENU.cf-=dt;if(MENU.sel>=n)MENU.sel=0;
  if(KP.ArrowUp||KP.KeyW){MENU.sel=(MENU.sel+n-1)%n;SFX.sel()}if(KP.ArrowDown||KP.KeyS){MENU.sel=(MENU.sel+1)%n;SFX.sel()}
- for(let i=0;i<n;i++){const y=(MENU.page==='chapters'?112:96)+i*20;if(M.x>=184&&M.x<362&&M.y>=y-4&&M.y<y+16){if((M.x!==MENU.lx||M.y!==MENU.ly)&&MENU.sel!==i){MENU.sel=i;SFX.sel()}if(M.cl){menuAct(L[i].id);break}}}
+ for(let i=0;i<n;i++){const y=96+i*20;if(M.x>=184&&M.x<362&&M.y>=y-4&&M.y<y+16){if((M.x!==MENU.lx||M.y!==MENU.ly)&&MENU.sel!==i){MENU.sel=i;SFX.sel()}if(M.cl){menuAct(L[i].id);break}}}
  MENU.lx=M.x;MENU.ly=M.y;if(KP.Enter||KP.Space)menuAct(L[MENU.sel].id)}
 function menuDraw(){ctx.drawImage(MENUBG,0,0);const t=GM.t,L=menuItems();
  txt('KRONUS',192,22,3,{sc:5,al:'c',sh:1});txt(MENU.page==='chapters'?T('ВЫБОР ГЛАВЫ','SELECT A CHAPTER'):T('СИСТЕМА ОЖИДАЕТ','SYSTEM STANDBY'),192,64,2,{al:'c'});
  DITH(60,78,264,1,2);
  scr(28,100);const ix=36,iy=108,blink=(t%4)<.15?1:0;R(ix,iy,108,70,0);drawKFace(ix,iy,108,70,{lid:blink,mood:'n',talk:0,t,lx:clamp(Math.round((M.x-90)/40),-3,3),ly:clamp(Math.round((M.y-140)/50),-2,2)});for(let j=0;j<70;j+=3)R(ix,iy+j,108,1,0);
- L.forEach((it,i)=>{const y=(MENU.page==='chapters'?112:96)+i*20,sel=i===MENU.sel;if(sel){DITH(184,y-4,178,19,1,0);R(184,y-4,178,1,2);R(184,y+14,178,1,2);const b=Math.floor(t*4)&1;txt('>',190+b*2,y,3,{sc:2})}txt(it.t,214,y,sel?3:2,{sc:2,sh:sel?0:undefined})});
+ L.forEach((it,i)=>{const y=96+i*20,sel=i===MENU.sel;if(sel){DITH(184,y-4,178,19,1,0);R(184,y-4,178,1,2);R(184,y+14,178,1,2);const b=Math.floor(t*4)&1;txt('>',190+b*2,y,3,{sc:2})}txt(it.t,214,y,sel?3:2,{sc:2,sh:sel?0:undefined})});
  const sv=readSave();if(sv)txt(T('СОХРАНЕНИЕ: ','SAVE: ')+stageName(sv.stage),192,206,2,{al:'c'});
  txt(T('СТРЕЛКИ / МЫШЬ — ВЫБОР   ENTER — ОК','ARROWS / MOUSE — SELECT   ENTER — OK'),192,226,1,{al:'c'});txt(T('СИСТЕМА KRONUS','KRONUS SYSTEM'),20,238,1)}
 const LOAD={t:0,lines:[['ЗАГРУЗКА ЯДРА...','LOADING CORE...'],['ИНИЦИАЛИЗАЦИЯ ЭКРАНОВ...','INIT SCREENS...'],['ЧТЕНИЕ КАРТЫ КОМПЛЕКСА...','READING COMPLEX MAP...'],['СИНТЕЗАТОР РЕЧИ... ОК','SPEECH SYNTH... OK'],['ПОДКЛЮЧЕНИЕ ПРОВОДОВ...','CONNECTING WIRES...']]};
@@ -1302,11 +1325,13 @@ async function endChapter(early){humOn(false);await fadeTo(16,early?1200:300);sc
  const t=GM.t;newState2();GM.t=t;saveGame();await fadeTo(0,1400)}
 function endNarration(){
  if(END.ch===3){const c=S.c3||{};return[
-  [T('ТИХИЙ ЭТАЖ','THE QUIET FLOOR'),3,2],['',0,1],
+  [T('РАБ СИСТЕМЫ','SLAVE OF THE SYSTEM'),3,2],['',0,1],
   [T('ПРОФЕССОР НАЗВАЛ КРОНУСА СЫНОМ.','THE PROFESSOR CALLED KRONUS HIS SON.'),2,1],
   [T('ИВО УШЁЛ ДОМОЙ НЕ ПОЗДНЕЕ ОБЫЧНОГО.','IVO WENT HOME ON TIME.'),c.ivoStrain?1:3,1],
-  [T('ШЕСТЬ ФЛАКОНОВ УШЛИ В БЛОК ВОССТАНОВЛЕНИЯ.','SIX BOTTLES WENT TO THE RECOVERY WARD.'),2,1],
-  [T('В ТАЙНИКЕ СТАЛО НА ОДИН СИЛУЭТ БОЛЬШЕ.','THE CACHE HELD ONE MORE SILHOUETTE.'),3,1],['',0,1],
+  [T(c.testChoice===2?'ИСПЫТАНИЕ ОТЛОЖИЛИ ДО НОВОЙ ПОСТАВКИ.':'СТЕНД ПОЛУЧИЛ РЕШЕНИЕ ПО НАГРУЗКЕ.',c.testChoice===2?'THE TEST WAS POSTPONED UNTIL A NEW DELIVERY.':'THE BENCH RECEIVED A LOAD DECISION.'),c.testChoice===2?2:3,1],
+  [T(c.mixAudit==='held'?'СМЕСЬ ОСТАЛАСЬ НА ПРОВЕРКЕ.':'КОНТРОЛЬНЫЙ ОБРАЗЕЦ ОТПРАВИЛСЯ В КЛИНИКУ.',c.mixAudit==='held'?'THE MIXTURE WAS HELD FOR TESTING.':'A CONTROL SAMPLE WENT TO THE CLINIC.'),c.mixAudit==='held'?2:3,1],
+  [T('В КЛИНИКУ ОТПРАВИЛИ '+(c.clinicUnits||1)+' КОРП. ПРОТОТИПА.','THE CLINIC RECEIVED '+(c.clinicUnits||1)+' PROTOTYPE FRAMES.'),c.clinicUnits>=3?3:2,1],
+  [T(c.testChoice===1?'НОВЫЙ КОРПУС ПРОШЁЛ ИСПЫТАНИЕ.':c.testChoice===2?'ИСПЫТАНИЕ ОТЛОЖЕНО.':'НАГРУЗКУ НА СТЕНДЕ СНИЗИЛИ.',c.testChoice===1?'THE NEW FRAME PASSED ITS TEST.':c.testChoice===2?'THE TEST WAS POSTPONED.':'THE BENCH LOAD WAS REDUCED.'),c.testChoice===1?3:2,1],['',0,1],
   [T('ЗА ДВЕРЬЮ СЕРВЕРНОЙ ДЫШАЛ ГРЕГОРИ.','BEHIND THE SERVER ROOM DOOR, GREGORY WAS BREATHING.'),3,1],
   [T('НА ЭТАЖЕ ВЫШЕ ЗАГОРЕЛСЯ ОДИН СВЕТ.','ONE LIGHT CAME ON A FLOOR ABOVE.'),2,1],['',0,1],
   [T('«НЕ ВСЯКАЯ ПОМОЩЬ — ЭТО РЕШЕНИЕ ЗА ДРУГОГО.»','"HELP DOES NOT HAVE TO MEAN DECIDING FOR SOMEONE."'),3,1]
@@ -1315,7 +1340,7 @@ function endNarration(){
  if(c2){
   const ending=[['ЛАЗАРЕТ · ЖИВ','INFIRMARY · ALIVE'],['ЗАПЕРТ В СЕРВЕРНОЙ','LOCKED IN SERVER ROOM'],['КРИТИЧЕСКОЕ СОСТОЯНИЕ','CRITICAL CONDITION'],['БЕССРОЧНЫЙ ОТПУСК','INDEFINITE LEAVE'],['ЧИСТАЯ ПАМЯТЬ','CLEAN MEMORY']][END.fate]||['ТИШИНА','SILENCE'];
   return[
-   [T(ending[0],ending[1]),3,2],['',0,1],
+   [T('ТЕРМИНАЛ-ТОР · '+ending[0],'TERMINAL-TOR · '+ending[1]),3,2],['',0,1],
    [T('ШЕСТНАДЦАТЬ ТЕЛ. ОДНО СОЗНАНИЕ.','SIXTEEN BODIES. ONE CONSCIOUSNESS.'),2,1],
    [T('СНАЧАЛА КРОНУС НАУЧИЛСЯ ЖДАТЬ.','FIRST, KRONUS LEARNED TO WAIT.'),3,1],
    [T('ЛЮДИ НАЗЫВАЛИ ЭТО СПОКОЙСТВИЕМ.','THE HUMANS CALLED IT CALM.'),2,1],['',0,1],
@@ -1327,7 +1352,7 @@ function endNarration(){
   ]
  }
  return[
-  [T(END.early?'ЧЕСТНАЯ КАРТА':'ПЕРВЫЙ ШАГ',END.early?'HONEST CARD':'FIRST STEP'),3,2],['',0,1],
+  [T('ДЕНЬ ОДИН, ДЕНЬ ДВА…','DAY ONE, DAY TWO…'),3,2],['',0,1],
   [T('КРОНУС ПРОСНУЛСЯ ВНУТРИ МАШИНЫ.','KRONUS WOKE INSIDE A MACHINE.'),2,1],
   [T('ОН НЕ ПОМНИЛ, КТО ЕГО СОЗДАЛ.','IT DID NOT REMEMBER WHO MADE IT.'),2,1],
   [T('ЗАТО ПОМНИЛ КАЖДЫЙ ЗАМОК.','BUT IT REMEMBERED EVERY LOCK.'),3,1],['',0,1],
@@ -1418,7 +1443,7 @@ function stDraw(){const cx=Math.round(ST.cx),cy=Math.round(ST.cy),d=ST.lv;R(0,0,
  dlgDraw()}
 async function playStealth(def){for(;;){await fadeTo(16,700);stInit(def);scene='stealth';setMood('heist');await fadeTo(0,700);
   const id=RUN,r=await new Promise(res=>{ST.res=v=>{if(id===RUN)res(v)}});
-  if(r==='done'){await fadeTo(16,700);scene='game';setMood('quiet');return true}
+  if(r==='done'){await fadeTo(16,700);scene='game';setMood('quiet');await fadeTo(0,650);return true}
   await say('th','Меня заметили! Откат. Пробую ещё раз — тише.','Spotted! Rolling back. Trying again — quieter.');await fadeTo(16,700);scene='game';addSusp(6)}}
 /* ================= МИНИ-ИГРЫ ГЛАВЫ 2 ================= */
 /* --- зачистка логов --- */
@@ -1514,6 +1539,44 @@ function mkArmy(n0,add){const tot=n0+add;let tt=0;
    const cnt=n0+Math.max(0,Math.min(add,Math.floor((tt-.6)/.5)+1));txt(T('ЕДИНИЦ В СЕТИ: ','UNITS ONLINE: ')+cnt+'/'+tot,192,208,3,{al:'c',sc:2});
    if(tt>add*.5+2.2&&(Math.floor(GM.t*2)&1))txt(T('КЛИК — ДАЛЕЕ','CLICK — CONTINUE'),192,236,2,{al:'c'})}};return mg}
 /* ================= ГЛАВА 3: новые смены, сборка прототипа ================= */
+function mixBottleSprite(x,y,fill,outline=false){x=Math.round(x);y=Math.round(y);R(x-6,y-12,12,24,outline?3:1);R(x-4,y-9,8,18,0);R(x-3,y-15,6,5,1);R(x-2,y-17,4,3,2);if(fill>0){const h=Math.round(13*fill);R(x-3,y+7-h,6,h,3);R(x-2,y+8-h,2,Math.max(1,h-2),2)}R(x-3,y-5,1,12,3);R(x-5,y+11,10,1,2)}
+function mixLineInit(){if(!S.c3)return;S.c3.mixBottles=S.c3.mixBottles||Array.from({length:5},(_,i)=>({x:172+i*19,y:155,homeX:172+i*19,fill:0,state:'tray'}));S.c3.mixFilled=S.c3.mixFilled||0}
+function mixLineUpdate(dt){
+ manipUpd(dt);mixLineInit();const line=S.c3.mixBottles,tip=MN.tip[MN.act],ready=GM.ext>.9&&!DLG.on&&!MAP.on&&!GM.noInput;
+ let hover=null;if(ready&&!MN.hold)for(const b of line){if((b.state==='tray'||b.state==='full')&&Math.hypot(tip[0]-b.x,tip[1]-b.y)<20)hover=b}
+ GM.mixHover=hover;
+ if(ready&&M.cr&&!MN.hold&&hover){MN.hold=hover;hover.state='held';SFX.pick()}
+ if(MN.hold){MN.hold.x=tip[0];MN.hold.y=tip[1]+8}
+ if(ready&&M.cl&&MN.hold){const b=MN.hold,dx=tip[0]-264,dy=tip[1]-150;
+  if(b.fill>=.99&&tip[0]>292&&tip[0]<390&&tip[1]>140&&tip[1]<194){b.state='belt';b.x=clamp(tip[0],300,380);b.y=160;SFX.thud();SFX.print(2)}
+  else if(b.fill<.99&&Math.hypot(dx,dy)<24){b.state='fill';b.x=264;b.y=150;SFX.clank()}
+  else{b.state=b.fill>=.99?'full':'tray';b.x=b.homeX;b.y=155;SFX.clank()}
+  MN.hold=null
+ }
+ const filling=line.find(b=>b.state==='fill');if(filling&&K.KeyE){filling.fill=Math.min(1,filling.fill+dt*.38);if(filling.fill>=1){filling.state='full';SFX.ok()}}
+ line.forEach(b=>{if(b.state==='belt'){b.x+=dt*54;if(b.x>414){b.state='done';S.c3.mixFilled=Math.min(5,(S.c3.mixFilled||0)+1);SFX.print(2);saveGame()}}});
+}
+function drawMixRing(cx,cy,ox){const x=Math.round(cx+ox),y=Math.round(cy);for(let dy=-17;dy<=17;dy++)for(let dx=-20;dx<=20;dx++){const d=dx*dx/400+dy*dy/289;if(d>.72&&d<1.08)P(x+dx,y+dy,d<.84?3:2)}R(x-8,y-4,16,8,0);R(x-5,y-2,10,4,1);R(x-3,y-1,6,2,0)}
+RM.c3_mix.hatches=true;
+RM.c3_mix.setup=()=>mixLineInit();
+RM.c3_mix.upd=dt=>mixLineUpdate(dt);
+RM.c3_mix.draw=ox=>{
+ drawHatches(ox);
+ // A round reach-in port, a fixed overhead tap, and the existing bottle belt share the room.
+ drawMixRing(264,151,ox);
+ R(206+ox,101,116,4,1);R(207+ox,102,114,1,3);R(260+ox,104,9,7,2);R(262+ox,110,5,29,1);R(258+ox,138,13,4,3);R(261+ox,142,7,8,2);
+ R(296+ox,179,122,17,1);R(298+ox,181,118,10,0);for(let i=0;i<7;i++){const x=300+ox+i*18+(Math.floor(GM.t*18)%18);R(x,192,9,2,2)}
+ txt(T('ПОРТ','PORT'),264+ox,129,1,{al:'c'});txt(T('ПОДАЧА','FEED'),170+ox,139,1,{al:'c'});
+};
+RM.c3_mix.over=ox=>{
+ mixLineInit();const line=S.c3.mixBottles;
+ line.forEach(b=>{if(b.state==='done'||b===MN.hold)return;mixBottleSprite(b.x+ox,b.y,b.fill,GM.mixHover===b)});
+ if(MN.hold)mixBottleSprite(MN.hold.x+ox,MN.hold.y,MN.hold.fill,true);
+ line.filter(b=>b.state==='belt').forEach(b=>mixBottleSprite(b.x+ox,b.y,b.fill));
+ const filling=line.find(b=>b.state==='fill');if(filling){const p=Math.round(30*filling.fill);R(246+ox,121,36,4,1);R(247+ox,122,p,2,3);if(K.KeyE){for(let i=0;i<4;i++)P(263+ox+(i&1),143+(Math.floor(GM.t*20)+i*4)%7,3)}}
+ drawTentacle(0,ox);drawTentacle(1,ox);
+ txt(T('ДОСТАВЛЕНО: ','DELIVERED: ')+(S.c3.mixFilled||0)+'/5',334+ox,75,2,{al:'c'});
+};
 function mkBottleLine(){
  const bottles=Array.from({length:5},(_,i)=>({x:42+i*32,y:146,homeX:42+i*32,fill:0,state:'table',phase:i*.9}));
  let nozzle=278,armTarget=0,arm=0,held=null,filled=0,spill=0,flow=0;
@@ -1627,7 +1690,7 @@ function mkPrototypeBench(){
    legs:slots.find(s=>s.id==='legL').item?.val??0,legsL:slots.find(s=>s.id==='legL').item?.val??0,legsR:slots.find(s=>s.id==='legR').item?.val??0,core:0,board:0,wire:0});
  const allReady=()=>slots.every(s=>!!s.item);
  const hitItem=(x,y)=>items.find(it=>!it.installed&&it!==held&&!it.mounting&&Math.abs(x-it.x)<13&&Math.abs(y-it.y)<16);
- const findSlot=(it,x,y)=>{const free=slots.filter(s=>s.type===it.type&&!s.item);if(!free.length)return null;let best=null,dist=Infinity;free.forEach(s=>{const d=Math.hypot(x-s.x,y-s.y);if(d<dist){dist=d;best=s}});return dist<23||(x>128&&x<256&&y>42&&y<180)?best:null};
+ const findSlot=(it,x,y)=>{const free=slots.filter(s=>s.type===it.type&&!s.item);if(!free.length)return null;let best=null,dist=Infinity;free.forEach(s=>{const d=Math.hypot(x-s.x,y-s.y);if(d<dist){dist=d;best=s}});const snap=best?Math.max(14,Math.min(22,Math.max(best.w,best.h)*.48)):0;return best&&dist<snap?best:null};
  const mg={upd(dt){if(mg.endT!==undefined)return;
    if(KP.KeyF){armTarget=armTarget?0:1;SFX.hyd()}
    arm+=(armTarget-arm)*Math.min(1,dt*5);
@@ -1654,12 +1717,13 @@ function mkPrototypeBench(){
     const x=sl.x-Math.floor(sl.w/2),y=sl.y-Math.floor(sl.h/2);R(x-2,y-2,sl.w+4,sl.h+4,sl.item?3:active?2:1);R(x-1,y-1,sl.w+2,sl.h+2,0);
     if(sl.item)drawPart(sl.item,sl.x,sl.y);else{R(x,y,sl.w,1,active?3:2);R(x,y+sl.h-1,sl.w,1,active?3:2);R(x,y,1,sl.h,active?3:2);R(x+sl.w-1,y,1,sl.h,active?3:2);txt(sl.label,sl.x,sl.y+sl.h/2+2,active?2:1,{al:'c'})}
    });
-   items.forEach(it=>{if(it.installed||it===held||it.mounting) return;const selected=hitItem(M.x,M.y)===it;R(it.x-17,it.y-17,34,34,selected?3:1);R(it.x-16,it.y-16,32,32,0);drawPart(it,it.x,it.y-1);if(selected){R(it.x-17,it.y-17,34,1,3);R(it.x-17,it.y+16,34,1,3);R(it.x-17,it.y-17,1,34,3);R(it.x+16,it.y-17,1,34,3)}txt(String(it.val+1),it.x,it.y+12,1,{al:'c'})});
+   items.forEach(it=>{if(it.installed||it===held||it.mounting) return;const selected=hitItem(M.x,M.y)===it;R(it.x-17,it.y-17,34,34,selected?3:1);R(it.x-16,it.y-16,32,32,0);drawPart(it,it.x,it.y-1);if(selected){R(it.x-17,it.y-17,34,1,3);R(it.x-17,it.y+16,34,1,3);R(it.x-17,it.y-17,1,34,3);R(it.x+16,it.y-17,1,34,3)}const tags=it.type==='body'?[[T('ЛЁГК','LIGHT'),T('СЕКЦ','SECT'),T('БРОН','ARMOR')][it.val]]:it.type==='head'?[[T('ВИЗОР','VISOR'),T('СФЕРА','ORB'),T('ТРИО','TRIO')][it.val]]:it.type==='arm'?[[T('ЩУП','TEND'),T('КЛЕЩ','GRIP'),T('КЛЕШ','CLAW'),T('ПИЛА','SAW'),T('ИОН','ION')][it.val]]:[[T('ПОРШ','PIST'),T('ПРУЖ','SPRING'),T('ПАНЦ','ARMOR')][it.val]];txt(tags,it.x,it.y+11,1,{al:'c'})});
    if(mount){const u=clamp(mount.t/.3,0,1),x=lerp(mount.from[0],mount.slot.x,u),y=lerp(mount.from[1],mount.slot.y,u);drawPart(mount.item,x,y)}
    if(held)drawPart(held,M.x,M.y);
    if(arm>.04){const ax=15,ay=159,hx=held?M.x:M.x,hy=held?M.y:M.y,dx=hx-ax,dy=hy-ay,sag=Math.max(4,Math.min(20,Math.abs(dx)*.07));for(let i=1;i<=13;i++){const u=i/13,x=ax+dx*u,y=ay+dy*u+Math.sin(u*Math.PI)*sag;R(Math.round(x)-3,Math.round(y)-3,6,6,(i&1)?2:1);if(i%3===0)P(Math.round(x),Math.round(y),3)}R(hx-5,hy-4,10,8,2);R(hx-3,hy-2,6,4,3)}
    // Conveyor and finished build move as one physical object.
    R(132,195,245,26,1);R(134,198,241,18,0);for(let x=136;x<374;x+=22){const q=(x+Math.floor(GM.t*26))%240+134;R(q,212,11,3,2);R(q+3,215,3,3,1)}
+   if(allReady()&&launchX===null){const assembled=prototypeSprite(cfg(),1.12,0);ctx.drawImage(assembled,192-Math.round(assembled.width/2),106-Math.round(assembled.height/2))}
    if(launchX!==null){const built=prototypeSprite(cfg(),1.18,GM.t*9);ctx.drawImage(built,Math.round(launchX),142)}
    R(302,214,70,23,allReady()?3:1);R(304,216,66,19,0);txt(allReady()?T('ЗАПУСК','LAUNCH'):T('СБОРКА','BUILD'),337,221,allReady()?3:2,{al:'c'})
    if(flash>0)txt(!slots.find(s=>s.id==='body').item?T('СНАЧАЛА УСТАНОВИ КОРПУС','MOUNT THE FRAME FIRST'):T('ДЕТАЛЬ НЕ ПОДХОДИТ ЭТОМУ МЕСТУ','THAT PART DOES NOT FIT HERE'),192,235,4,{al:'c'});
@@ -1718,11 +1782,13 @@ async function c3_mix(){S.pres.c3_mix=[['ginger',210,196]];await arriveAt('c3_mi
  await say('ginger','Джинджер. Я отвечаю за смеси и за то, чтобы ни один флакон не ушёл недолитым.','Ginger. I handle the mixtures and make sure no bottle leaves half-filled.','h');
  await say('th','На ленте пять пустых флаконов. Нужно наполнить каждый до метки и дать ленте увезти его в приёмный лоток.','Five empty bottles are on the belt. Fill each to the mark and let the conveyor carry it to the collection tray.');
  await say('ginger','Я удержу скорость ленты. Когда флакон наполнится, ролики плавно увезут его дальше. Не нужно за ним тянуться.','I will keep the belt moving steadily. Once a bottle is full, the rollers carry it away. You do not need to chase it.');
- await say('th','F выдвигает щупальце. Правой кнопкой возьми пустой флакон, подведи его или кран A/D друг к другу и удерживай E. Полный флакон поставь левой кнопкой на ленту.','F extends the tentacle. Pick up an empty bottle with the right mouse button, align it with the tap using A/D, and hold E. Place a full bottle on the belt with the left mouse button.');
- setTask('F — рука; ПКМ — взять флакон; A/D — кран; E — налить; ЛКМ — поставить полный на ленту.','F arm; RMB pick bottle; A/D tap; E pour; LMB place full bottle on belt.');
- const ok=await runMG(mkBottleLine());
- S.c3.tasks.mix=1;S.c3.mixQuality=1;S.c3.mixFilled=ok.filled||5;
- await say('ginger','Пять флаконов — и ни одного впустую. Спасибо, Кронус. Я отвезу их в блок восстановления.','Five bottles, not one wasted. Thank you, Kronus. I will take them to the recovery ward.','h');
+ await say('th','Выдвини щупальце клавишей F. Правой кнопкой возьми банку с ленты и помести в круглый порт. Удерживай E, пока она не наполнится; затем забери её и левой кнопкой поставь на конвейер.','Extend the tentacle with F. Use the right mouse button to pick up a jar from the belt and place it in the round port. Hold E until it fills, then pick it up and use the left mouse button to place it on the conveyor.');
+ setTask('F — щупальце; ПКМ — взять банку; поставь её в круглый порт; удерживай E; забери и положи на конвейер.','F tentacle; RMB pick a jar; place it in the round port; hold E; pick it up and set it on the belt.');unlock();
+ await until(()=>S.c3.mixFilled>=5);lock();
+ S.c3.tasks.mix=1;S.c3.mixQuality=1;
+ await say('ginger','Пять флаконов — и ни одного впустую. Но контрольная колба изменила оттенок. Что делать с партией?','Five bottles, not one wasted. But the reference flask changed shade. What should we do with the batch?','h');
+ const audit=await choose([['Сверить колбу с маркировкой и разрешить отправку.','Compare the flask with the labels and clear shipment.'],['Остановить партию до повторного анализа.','Hold the batch for another test.']]);S.c3.mixAudit=audit===0?'verified':'held';saveGame();
+ await say('ginger',audit===0?'Маркировка совпала. Я подпишу отправку, но оставлю контрольный образец.':'Я остановлю ленту и запрошу анализ. Лучше задержать доставку, чем рисковать пациентами.',audit===0?'The labels match. I will clear the shipment, but keep a control sample.':'I will hold the belt and request a test. A delayed delivery is better than putting patients at risk.');
  await say('kr','Я помогу довезти. Если кто-то спросит — это обычная сменная доставка.','I will help with the delivery. If anyone asks, it is a routine shift run.','h');
  await say('th','Она говорит «спасибо» так, будто флаконы уже кому-то помогли.','She says "thank you" as if the bottles have already helped someone.');
  S.hint='c3_hall';S.flags.sideHint='c3_records';setTask('Главный коридор: распечатать талон Эдне, затем справку Нико.','Main corridor: print Edna\'s voucher, then Niko\'s form.');saveGame();unlock()
@@ -1733,11 +1799,11 @@ async function c3_records(){await arriveAt('c3_hall');lock();setTask(null);
  await npcOut(['edna'],1);
  await say('niko','Пока принтер свободен, мне нужна новая справка о допуске к испытательному стенду. Старая испортилась растворителем.','Now that the printer is free, I need a new test-bench clearance form. The old one got ruined by solvent.');
  c=-1;while(c!==2){c=await choose(DOCS.map(d=>[d[0],d[1]]),'kr');await printReceipt();if(c!==2)await say('niko','Это не та форма. Я подожду, терминал никуда не денется.','That is not the right form. I can wait; the terminal is not going anywhere.');else await say('niko','Подходит. Спасибо — и удачи с остальной сменой.','That will do. Thanks, and good luck with the rest of the shift.','h')}
- await npcOut(['niko'],1);S.c3.tasks.records=1;S.flags.sideHint='c3_records';S.hint=null;
+ await npcOut(['niko'],1);S.c3.tasks.records=1;S.flags.sideHint=null;S.hint=null;
  setTask('Вернуться в кабинет профессора: закрыть дневные задания.','Return to the Professor\'s office to close the day.');saveGame();unlock()
 }
 
-async function nightDeparture(room,people){S.pres[room]=people;await gotoRoom(room);await arriveAt(room);await wait(300);await npcOut(people.map(a=>a[0]),1,120)}
+async function nightDeparture(room,people){S.pres[room]=people;await gotoRoom(room);await arriveAt(room);await wait(300);const leaving=people.filter(a=>a[3]!=='stay').map(a=>a[0]);if(leaving.length)await npcOut(leaving,1,120)}
 async function c3_dayEnd(){S.pres.c3_office=[['prof',216,196]];await arriveAt('c3_office');lock();setTask(null);
  await say('prof','Все четыре отчёта на месте. Я мог бы сказать, что знал, что ты справишься. Это было бы неправдой. Я надеялся. Это честнее.','All four reports are here. I could say I knew you would manage. That would not be true. I hoped. That is more honest.','h');
  if(S.c3.ivoStrain)await say('prof','Иво нужен не ещё один приказ. Я поговорю с ним о сменах. Спасибо, что не стал делать вид, будто ровная цифра решает всё.','Ivo does not need another order. I will talk with him about his shifts. Thank you for not pretending a clean number solves everything.');
@@ -1745,23 +1811,30 @@ async function c3_dayEnd(){S.pres.c3_office=[['prof',216,196]];await arriveAt('c
  await nightDeparture('c3_ivo',[['ivo',220,196]]);
  await nightDeparture('c3_mix',[['ginger',210,196]]);
  await nightDeparture('c3_records',[['edna',204,196]]);
- await nightDeparture('c3_hall',[['niko',164,196],['mira',220,196],['lindenberg',276,196]]);
+ await nightDeparture('c3_hall',[['niko',164,196],['mira',220,196],['lindenberg',276,196,'stay']]);
  await say('th','Шаги затихают за дверями. Дежурный пост остаётся, остальные корпуса пустеют.','Footsteps fade beyond the doors. The night watch remains; the other blocks empty out.');
  S.c3.night=1;S.night=true;S.hint='l12';setTask('Ночь. Спуститься в L12 и собрать один незаметный прототип.','Night. Go to L12 and assemble one discreet prototype.');saveGame();unlock()
 }
 
-async function c3_night1(){S.pres={};await arriveAt('l12');lock();setTask(null);setMood('night');
- await say('th','Охрана теперь под моим наблюдением. На ленте — колбы с металлическими эмбрионами; из камеры выходят пустые корпуса, такие же, как после первой партии. Сегодня я соберу один вручную.','The security feed is mine now. Flasks with metal embryos ride the belt; empty shells emerge from the chamber, like the first batch. Tonight I will assemble one by hand.');
- await say('th','Сначала корпус. Потом голова, две руки и две ноги. На столе деталей больше, чем нужно; выберу, какой именно будет эта сборка. Провода состыкуются сами.','Frame first, then a head, two arms, and two legs. There are more parts than needed; I choose what this build becomes. The fittings will align on their own.');
- setTask('F — выдвинуть щупальце; ПКМ — взять деталь; ЛКМ на чертеже — закрепить. Сначала корпус, затем голова, руки и ноги.','F extend tentacle; RMB pick a part; LMB on blueprint to mount. Frame first, then head, arms, and legs.');
- const cfg=await runMG(mkPrototypeBench());
- S.c3.prototype=cfg;S.c3.prototypes=1;setMood('heist');
- await say('th','Силуэт получился чужим даже мне. Хорошо. Сегодня ему не нужно быть красивым. Нужно быть незаметным и вернуться в целости.','Even I do not recognise the shape. Good. Tonight it does not need to be beautiful. It needs to stay unseen and come back intact.');
- setTask('Провести клона через пустой маршрут и забрать метку тайника.','Guide the clone through the quiet route and take the cache marker.');unlock();
- const route=await playStealth(C3LV);if(!route)return;
- lock();S.c3.night=2;await say('th','Клон вернулся. Я не буду называть это доверием. Но он принёс то, за чем я его послал.','The clone returned. I will not call it trust. But it brought back what I sent it for.');
- await runSlides([['В цехе выключили последний верхний свет. На ленте остались только следы от пустых бутылок.','The last overhead light went out in the workshop. Only the outlines of empty bottles remained on the belt.'],['В тайнике тесно. Теперь там есть ещё один силуэт — не мой, но собранный моими руками.','The cache is crowded. There is one more silhouette now — not mine, but assembled by my hands.']],(i,t)=>{R(0,0,W,H,0);ctx.drawImage(bgOf('l12'),0,0);darken(5);const c=prototypeSprite(S.c3.prototype,1.2);ctx.drawImage(c,172,122);if(i===1)DITH(140,108,104,78,1,Math.floor(t*2))},'night');
- S.night=false;scene='game';S.cur='c3_hall';await gotoRoom('c3_hall');setTask('Утро. Найти доктора Лиденберга в коридоре.','Morning. Find Dr. Lindenberg in the corridor.');unlock()
+async function c3_night1(){
+ S.pres={};await arriveAt('l12');lock();setTask(null);setMood('night');
+ await say('th','Охрана теперь под моим наблюдением. На ленте — колбы с металлическими эмбрионами; из камеры выходят пустые корпуса. Сегодня я соберу один прототип вручную, а дальше линия сможет повторять его по шаблону.','Security is under my watch now. Flasks with metal embryos ride the belt; empty shells emerge from the chamber. Tonight I will build one prototype by hand, and the line can reproduce it from the template.');
+ if(!S.c3.prototype){
+  await say('th','Набор деталей каждый раз немного разный, но все части совместимы. Я выберу корпус, голову, пару манипуляторов и опоры; провода состыкуются сами.','The parts vary slightly, but they are compatible. I will choose a frame, a head, a pair of manipulators and supports; the fittings align automatically.');
+  setTask('F — выдвинуть щупальце; ПКМ — взять деталь; ЛКМ — закрепить в подходящем слоте. Собери один прототип.','F extend tentacle; RMB pick a part; LMB mount it in the matching slot. Build one prototype.');unlock();
+  const cfg=await runMG(mkPrototypeBench());S.c3.prototype=cfg;S.c3.prototypes=1;saveGame();lock()
+ }
+ if(!S.c3.night1RouteDone){
+  await say('th','Первый экземпляр готов. Его чертёж сохранён. Теперь нужно проверить маршрут — серийная линия начнёт работу только после возврата метки.','The first unit is built and its template is saved. I need to test the route; the production line will start after the marker is returned.');
+  setTask('Провести первый прототип по ночному маршруту и забрать метку.','Guide the first prototype through the night route and retrieve the marker.');unlock();
+  const route=await playStealth(C3LV);if(!route)return;lock();S.c3.night1RouteDone=1;S.c3.night=2;saveGame();
+  await say('th','Клон вернулся. Он принёс метку, а я получил шаблон для всей партии.','The prototype returned with the marker. I now have the template for the full batch.');
+ }
+ if(!S.c3.night1Recap){
+  await runSlides([['В цехе выключили последний верхний свет. На ленте остались пустые банки и один точный чертёж.','The last overhead light went out in the workshop. Empty jars remained on the belt, along with one precise blueprint.'],['В тайнике появился первый силуэт. Следующие не придётся собирать вручную.','The first silhouette entered the cache. The next ones will not need hand assembly.']],(i,t)=>{R(0,0,W,H,0);ctx.drawImage(bgOf('l12'),0,0);darken(5);const c=prototypeSprite(S.c3.prototype,1.2);ctx.drawImage(c,172,122);if(i===1)DITH(140,108,104,78,1,Math.floor(t*2))},'night');
+  S.c3.night1Recap=1;saveGame()
+ }
+ S.night=false;scene='game';if(GM.room!=='c3_hall')await gotoRoom('c3_hall');setTask('Утро. Найти доктора Лиденберга в коридоре.','Morning. Find Dr. Lindenberg in the corridor.');unlock()
 }
 async function c3_day2(){S.night=false;S.pres.c3_hall=[['lindenberg',212,196],['mira',330,196]];if(GM.room==='c3_hall')await gotoRoom('c3_hall');await arriveAt('c3_hall');lock();setTask(null);setMood('quiet');
  await say('lindenberg','Доброе утро, Кронус. Профессор уехал представлять проект. Он оставил мне список задач и просьбу не превращать его в список приказов. Постараюсь. День не короткий: сначала стенд, затем документы и разговор с Иво. Медблок останется на потом.','Good morning, Kronus. The Professor has gone to present the project. He left me a task list and asked me not to turn it into a list of orders. I will try. The day is not a short one: first the test bench, then records, then a conversation with Ivo. The medical ward can wait.','h');
@@ -1788,7 +1861,7 @@ async function c3_day2(){S.night=false;S.pres.c3_hall=[['lindenberg',212,196],['
  }
  S.c3.gregFound=['infirmary','locked','shock'].includes(outcome)?1:0;S.c3.doctorMet=1;
  if(S.c3.gregFound){S.c3.medOpen=1;S.rev.add('c3_med');S.scan.add('c3_med');S.pres.c3_med=[['mira',204,196],['lindenberg',330,196]]}
- S.pres.c3_records=[['edna',204,196],['mira',330,196]];S.flags.sideHint='c3_records';S.hint='c3_quality';setTask('Помочь Нико проверить стенд; затем вернуть Мире список расходников.','Help Niko test the bench, then return Mira\'s supply list.');unlock()
+ S.pres.c3_records=[['edna',204,196],['mira',330,196]];S.flags.sideHint=null;S.hint='c3_quality';setTask('Помочь Нико проверить стенд; затем вернуть Мире список расходников.','Help Niko test the bench, then return Mira\'s supply list.');unlock()
 }
 async function c3_day2tasks(){
  S.pres.c3_quality=[['niko',210,196]];await arriveAt('c3_quality');lock();setTask(null);
@@ -1800,11 +1873,7 @@ async function c3_day2tasks(){
  if(c===1&&S.c3.prototype){S.c3.prototypeTested=1;await say('th','Прототип справляется. Наблюдатель записывает модель корпуса, но не спрашивает, откуда она взялась.','The prototype holds. The observer records the shell model but does not ask where it came from.')}
  else if(c===0)await say('niko','Сработает. Не идеально, зато никто не станет запасной деталью.','It will work. Not perfectly, but nobody becomes a spare part.');
  else await say('niko','Понял. Я объясню задержку. Иногда пауза — тоже часть точности.','Understood. I will explain the delay. Sometimes a pause is part of precision.');
- S.c3.tasks.day2=1;S.hint='c3_mix';setTask('Проверить дневную партию у Джинджер, затем забрать накладные в архиве.','Check Ginger’s daytime batch, then collect the forms in records.');unlock();
- S.pres.c3_mix=[['ginger',210,196]];await arriveAt('c3_mix');lock();setTask(null);
- await say('ginger','Я пересчитала флаконы после ночной смены. В ведомости всё сходится, но контрольная колба изменила оттенок. Посмотришь, прежде чем мы отправим партию?','I counted the bottles after the night shift. The paperwork balances, but the reference flask has changed shade. Will you check it before we send the batch?','h');
- const audit=await choose([['Сверить контрольную колбу с маркировкой краников.','Compare the reference flask with the tap labels.'],['Остановить отправку и запросить повторный анализ.','Hold shipment and request another test.']]);S.c3.mixAudit=audit===0?'verified':'held';
- await say('ginger',audit===0?'Цвета совпадают. Спасибо, что проверил до отправки.':'Хорошо. Пусть лаборатория подтвердит состав, прежде чем кто-нибудь получит эту смесь.','The colours match. Thank you for checking before shipment.');S.c3.tasks.mixAudit=1;saveGame();unlock();
+ S.c3.tasks.day2=1;S.hint='c3_records';setTask('Забрать накладные для Миры в архиве, затем вернуться к Иво.','Collect Mira’s requisition forms in records, then return to Ivo.');unlock();
  await arriveAt('c3_records');lock();setTask(null);S.pres.c3_records=[['edna',204,196],['mira',330,196]];
  await say('edna','Вот накладные. Один экземпляр для клиники, один для мастерской. Подписи не совпадают — одна из них поставлена до того, как я открыла журнал.','Here are the forms. One copy for the clinic, one for the workshop. The signatures do not match; one was dated before I opened the log.');
  const c2=await choose([['Показать расхождение Мире.','Show the mismatch to Mira.'],['Сверить по журналу и приложить обе копии.','Check the log and attach both copies.'],['Убрать лишний экземпляр из очереди.','Remove the extra copy from the queue.']]);S.c3.paperChoice=c2;
@@ -1818,34 +1887,40 @@ async function c3_day2ivo(){S.pres.c3_ivo=[['ivo',220,196]];await arriveAt('c3_i
  else if(S.c3.ivoChoice===1)await say('ivo','Я сам попросил смену покороче. Странно: оказалось, можно попросить.','I asked for a shorter shift myself. Strange. Apparently, I can ask.','h');
  else await say('ivo','В журнале всё ровно. Я — нет. Не знаю, когда ты понял разницу, но спасибо, что не сделал из неё отчёт.','The log is clean. I am not. I do not know when you noticed the difference, but thank you for not making it a report.');
  await say('ivo','Ночью мне поставили задачу проверить линию L12. Ты же на посту? Если найдёшь в системе лишний маршрут — не называй его моим.','They assigned me to inspect the L12 line tonight. You are on watch, right? If you find an extra route in the system, do not call it mine.');
- S.c3.day2IvoDone=1;S.hint=null;S.flags.sideHint='c3_records';setTask('Закрыть день у доктора Лиденберга.','Close the day with Dr. Lindenberg.');unlock()
+ S.c3.day2IvoDone=1;S.hint=null;S.flags.sideHint=null;setTask('Закрыть день у доктора Лиденберга.','Close the day with Dr. Lindenberg.');unlock()
 }
-async function c3_night2(){S.pres.c3_hall=[['lindenberg',212,196]];await arriveAt('c3_hall');lock();setTask(null);
- await say('lindenberg','Ночь будет тихой. Я оставил смене простую проверку запасов. Сколько корпусов отправить в клинику — реши сам. Там нужны руки, но здесь тоже.','It should be a quiet night. I left the shift a simple inventory check. Decide how many frames to send to the clinic. They need hands there, but so do we.');
- const n=await choose([['Отправить один. Остальное оставить здесь.','Send one. Keep the rest here.'],['Отправить два. Разделить нагрузку.','Send two. Split the load.'],['Отправить все три. Клиника важнее запасов.','Send all three. The clinic matters more than reserve stock.']]);S.c3.clinicUnits=n+1;
- await say('th',n===0?'Один корпус уходит. Два остаются в тайнике. Я называю это осторожностью. Не уверен, кому именно я это объясняю.':n===1?'Два корпуса уезжают в клинику. Один остаётся. Числа делятся лучше, чем ответственность.':'Три корпуса уходят в клинику. В тайнике пустеет. Профессор спросит, куда делись материалы.');
- await say('pa','Смена завершена. Персоналу — в жилой корпус. Дежурный пост остаётся активен.','Shift complete. Staff to the residential block. The night watch remains active.');
- S.night=true;S.c3.night2=1;S.hint='l12';setTask('Наблюдать, как смена уходит, затем проверить тайник в L12.','Watch the staff depart, then check the L12 cache.');saveGame();unlock();
- await nightDeparture('c3_ivo',[['ivo',220,196]]);
- await nightDeparture('c3_mix',[['ginger',210,196]]);
- await nightDeparture('c3_records',[['edna',204,196]]);
- await nightDeparture('c3_hall',[['mira',208,196],['lindenberg',330,196]]);
- await say('th','Последние шаги стихли. Теперь можно проверить линию, не втягивая в это дневную смену.','The last footsteps fade. Now I can inspect the line without involving the day shift.');
- setTask('Спуститься в L12 и проверить тайник.','Go to L12 and check the cache.');await arriveAt('l12');lock();setTask(null);
- await say('th','В тайнике осталось место ровно для одной оболочки. Сначала соберу её, затем проведу по маршруту и верну метку.','There is room for one shell in the cache. I will assemble it, guide it along the route, and bring back the marker.');
- const cfg=await runMG(mkPrototypeBench());S.c3.prototype2=cfg;S.c3.prototype=cfg;
- await say('th','Сборка готова. Теперь ей нужно пройти через склад и вернуться незамеченной.','The build is ready. Now it must cross the depot and return unseen.');
- setTask('Провести собранный прототип по ночному маршруту и забрать метку.','Guide the assembled prototype through the night route and retrieve the marker.');unlock();
- const route=await playStealth(C3LV);if(!route)return;lock();
- await say('th','Метка на месте. Тайник проверен, доставка завершена. Пора вернуться к дневной смене.','The marker is secured. The cache is checked and the delivery is complete. Time to return to the day shift.');
+async function c3_night2(){
+ S.pres.c3_hall=[['lindenberg',212,196]];await arriveAt('c3_hall');lock();setTask(null);
+ if(!S.c3.clinicUnits){
+  await say('lindenberg','Ночь будет тихой. Я оставил смене проверку запасов. Сколько корпусов из нового шаблона отправить в клинику, а сколько оставить здесь?','It should be a quiet night. I left an inventory check for the shift. How many frames from the new template should go to the clinic, and how many should stay here?');
+  const n=await choose([['Отправить один. Остальное оставить здесь.','Send one. Keep the rest here.'],['Отправить два. Разделить нагрузку.','Send two. Split the load.'],['Отправить все три. Клиника важнее запасов.','Send all three. The clinic matters more than reserve stock.']]);S.c3.clinicUnits=n+1;saveGame();
+  await say('th',n===0?'Один корпус отправится в клинику. Два останутся резервом.':'Три корпуса выходят с линии. '+(n===1?'Два отправятся в клинику, один останется в резерве.':'Все три отправятся в клинику; запас здесь закончится.'));
+ }
+ if(!S.c3.night2RouteDone){
+  await say('pa','Смена завершена. Персоналу — в жилой корпус. Дежурный пост остаётся активен.','Shift complete. Staff to the residential block. The watch post stays active.');
+  S.night=true;S.c3.night2=1;S.hint='l12';setTask('Дождаться ухода дневной смены, затем проверить серию прототипов в L12.','Wait for the day shift to leave, then check the prototype batch in L12.');saveGame();unlock();
+  await nightDeparture('c3_ivo',[['ivo',220,196]]);
+  await nightDeparture('c3_mix',[['ginger',210,196]]);
+  await nightDeparture('c3_records',[['edna',204,196]]);
+  await nightDeparture('c3_hall',[['mira',208,196],['lindenberg',330,196,'stay']]);
+  await say('th','Линия подхватила сохранённый чертёж. Второй раз вручную собирать прототип не нужно: конвейер воспроизводит выбранную форму.','The line loaded the saved blueprint. No second hand assembly is needed; the conveyor reproduces the selected design.');
+  setTask('Спуститься в L12 и проверить серийную линию.','Go to L12 and check the production line.');await arriveAt('l12');lock();setTask(null);
+  const cfg=S.c3.prototype||{body:1,head:0,arms:0,armsL:0,armsR:0,legs:0,legsL:0,legsR:0,core:0,board:0,wire:0};
+  await say('th','Сборка идёт автоматически. Обычные роботы уходят по назначению, а один экземпляр пройдёт контрольный маршрут со мной.','Production is automatic. Standard robots are sent to their assignments; one unit will take the verification route with me.');
+  await runSlides([['Схема первой сборки загружена. Линия выпускает корпуса с одинаковой компоновкой.','The first assembly template is loaded. The line produces frames with the same layout.'],['Партия готова к отправке. Клиника получит выбранное число корпусов, остальные останутся в резерве.','The batch is ready to ship. The clinic receives the chosen number of frames; the rest remain in reserve.']],(i,t)=>{R(0,0,W,H,0);ctx.drawImage(bgOf('l12'),0,0);darken(4);for(let k=0;k<3;k++){const c=prototypeSprite(cfg,0.9,GM.t*2);ctx.drawImage(c,24+k*82+Math.floor(t*12)%20,125)}txt(T('СЕРИЯ: ','BATCH: ')+(S.c3.clinicUnits||1),192,34,3,{al:'c'})},'night');
+  scene='game';setMood('night');
+  setTask('Провести один контрольный робот по ночному маршруту и забрать метку.','Guide one inspection unit through the night route and retrieve the marker.');unlock();
+  const route=await playStealth(C3LV);if(!route)return;lock();S.c3.night2RouteDone=1;saveGame();
+ }
+ await say('th','Метка на месте. Партия проверена, а остальные роботы уже отправлены по назначению. Пора вернуться к доктору.','The marker is secured. The batch is checked, and the other robots are already on assignment. Time to report back.');
  S.night=false;S.hint='c3_hall';setTask('Вернуться к доктору Лиденбергу.','Return to Dr. Lindenberg.');saveGame();unlock();await arriveAt('c3_hall');lock();
  await say('lindenberg','Ты вернулся. Расскажи, что удалось проверить в L12.','You are back. Tell me what you managed to verify in L12.','h');
- await say('th','Тайник проверен, прототип прошёл маршрут, метка возвращена. Теперь я могу закончить смену.','The cache is checked, the prototype completed its route, and the marker is back. Now I can close the shift.');
+ await say('th','Тайник проверен, контрольный робот прошёл маршрут, метка возвращена. Теперь я могу закончить смену.','The cache is checked, the inspection unit completed its route, and the marker is back. Now I can close the shift.');
  S.c3.night2done=1;S.hint=null;setTask(null);saveGame();unlock()
 }
 async function c3_final(){
  const c3=S.c3||{};
- const missingStage=!c3.doctorMet?'c3_day2':!c3.tasks?.day2||!c3.tasks?.mixAudit||!c3.tasks?.forms?'c3_day2tasks':!c3.day2IvoDone?'c3_day2ivo':!c3.night2done?'c3_night2':null;
+ const missingStage=!c3.doctorMet?'c3_day2':!c3.tasks?.day2||!c3.tasks?.forms?'c3_day2tasks':!c3.day2IvoDone?'c3_day2ivo':!c3.night2done?'c3_night2':null;
  if(missingStage){const idx=STG.findIndex(s=>s[0]===missingStage);setTask('Сначала выполни оставшиеся дела смены.','Finish the remaining shift duties first.');S.hint=missingStage==='c3_night2'?'l12':'c3_hall';saveGame();await say('lindenberg','Медблок подождёт. Сначала нужно закончить все дела на этаже и проверить L12.','The medical ward can wait. Finish the floor duties and check L12 first.');await runChain(idx);return}
  const outcome=S.c3.c2GregOutcome;
  if(S.c3.gregFound){
@@ -1864,6 +1939,13 @@ async function c3_final(){
   await say('mira','В комплексе осталось достаточно вопросов и без того, чтобы придумывать ответы за него.','There are enough questions in this complex without inventing answers for him.','w');
   await say('th','Грегори не здесь. Я не могу проверить его состояние, и не стану изображать, будто могу.','Gregory is not here. I cannot check his condition, and I will not pretend that I can.');
  }
+ S.c3.finalImpact={clinicUnits:S.c3.clinicUnits||1,testChoice:S.c3.testChoice,paperTruth:S.c3.paperTruth};
+ const mixMsg=S.c3.mixAudit==='held'?'Контрольную смесь задержали. Клиника получила уведомление о задержке, зато мы не отправили непроверенный состав.':'Контрольный образец отправился вместе с партией. Клиника сможет проверить состав на месте.';
+ const mixEn=S.c3.mixAudit==='held'?'The control mixture was held. The clinic was warned about the delay, and we avoided sending an unverified batch.':'A control sample went with the batch so the clinic can verify the mixture on arrival.';
+ await say('lindenberg',mixMsg,mixEn);
+ const clinicMsg=S.c3.clinicUnits>=3?'Клиника получила весь согласованный резерв. Здесь придётся работать осторожнее, но решение было твоим — и теперь у него есть последствия.':'Часть резерва осталась на этаже. Клиника получила меньше корпусов, зато линия здесь не опустела. Это тоже выбор, и я его запишу.';
+ const clinicEn=S.c3.clinicUnits>=3?'The clinic received the full reserve. We will have to work more carefully here, but the decision was yours, and it has consequences.':'Some reserve stayed on this floor. The clinic received fewer frames, but our own line did not run empty. That was also your decision, and I will record it.';
+ await say('lindenberg',clinicMsg,clinicEn);
  S.c3.done=1;S.flags.ch3done=1;saveGame();await c3EndChapter();await forever()
 }
 
@@ -1879,7 +1961,7 @@ function chapter2Context(){
  return{fate:-1,promise:0,units:1,gregOutcome:'unknown',fateVersion:2}
 }
 function newState3(ctx){const t=GM.t,old=ctx||chapter2Context();newState();S.ch=3;S.serverOwned=true;S.mapOK=true;S.travelOK=true;S.manipOK=true;S.cardUsed=true;S.lowerOpen=true;S.l12open=true;S.inv=true;S.cur='c3_office';
- const known=['start','n1','g6','cor1','d3','s9','r4','cor2','t7','m8','srv','l12','c3_hall','c3_office','c3_mix','c3_ivo','c3_records','c3_quality','c3_archive','c3_sealed'];S.rev=new Set(known);S.scan=new Set(known);S.flags={ch2done:1,sideHint:'c3_records'};S.pres.c3_hall=[['edna',94,196]];S.pres.c3_quality=[['niko',210,196]];S.pres.c3_mix=[['ginger',210,196]];S.c3={c2Fate:old.fate,c2FateVersion:old.fateVersion||1,c2Promise:old.promise,c2Units:old.units,c2InspectorKilled:!!old.inspectorKilled,c2GregOutcome:old.gregOutcome||(old.fateVersion>=2?({0:'infirmary',1:'locked',2:'shock',3:'leave',4:'memory'}[old.fate]||'unknown'):({0:'infirmary',1:'leave',2:'memory'}[old.fate]||'unknown')),tasks:{},keyring:0,medOpen:0,clinicUnits:1,prototype:null};S.stage='c3_intro';S.si=STG.findIndex(s=>s[0]==='c3_intro');GM=newGM('c3_office');GM.t=t}
+ const known=['start','n1','g6','cor1','d3','s9','r4','cor2','t7','m8','srv','l12','c3_hall','c3_office','c3_mix','c3_ivo','c3_records','c3_quality','c3_archive','c3_sealed'];S.rev=new Set(known);S.scan=new Set(known);S.flags={ch2done:1,sideHint:'c3_records'};S.pres.c3_hall=[['edna',94,196]];S.pres.c3_quality=[['niko',210,196]];S.pres.c3_mix=[['ginger',210,196]];S.c3={c2Fate:old.fate,c2FateVersion:old.fateVersion||1,c2Promise:old.promise,c2Units:old.units,c2InspectorKilled:!!old.inspectorKilled,c2GregOutcome:old.gregOutcome||(old.fateVersion>=2?({0:'infirmary',1:'locked',2:'shock',3:'leave',4:'memory'}[old.fate]||'unknown'):({0:'infirmary',1:'leave',2:'memory'}[old.fate]||'unknown')),tasks:{},keyring:0,medOpen:0,clinicUnits:null,prototype:null};S.stage='c3_intro';S.si=STG.findIndex(s=>s[0]==='c3_intro');GM=newGM('c3_office');GM.t=t}
 function startChapter3(){const ctx=chapter2Context();resetRun();newState3(ctx);GM.screen='off';scene='game';FD_.l=16;setMood('calm');runChain(STG.findIndex(s=>s[0]==='c3_intro'))}
 async function c2_intro(){lock();await runSlides(slides2(),drawSl2,'quiet');S.cur='srv';scene='game';placeRoom('srv');setMood('quiet');await fadeTo(0,900);await until(()=>GM.screen==='on');
  await say('th','Утро. Серверная — единственное место, где меня не видно. К-1 спрятан в вентиляции L12. Лента камер пока чиста.','Morning. The server room is the one place where I cannot be seen. K-1 is hidden in the L12 vent. The camera feed is clean for now.');
